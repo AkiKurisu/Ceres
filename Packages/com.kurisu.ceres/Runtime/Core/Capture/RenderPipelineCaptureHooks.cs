@@ -24,11 +24,27 @@ namespace Ceres.Capture
         }
     }
 
+    public enum OffscreenCaptureStatus
+    {
+        Pending,
+        NeedsFinalRender,
+        Complete
+    }
+
+    public interface IOffscreenCaptureSession : System.IDisposable
+    {
+        OffscreenCaptureStatus Status { get; }
+
+        void BeginFinalRender();
+    }
+
     public interface IRenderPipelineCaptureHooks
     {
         bool TryGetTemporalCaptureStatus(Camera camera, out TemporalCaptureStatus status);
 
         void CopyCameraData(Camera source, Camera target);
+
+        IOffscreenCaptureSession BeginOffscreenCapture(Camera source, Camera target);
     }
 
     public static class RenderPipelineCaptureHooks

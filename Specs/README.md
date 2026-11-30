@@ -35,6 +35,7 @@ Keep implementation structure, private fields, detailed algorithms and repeated 
 | [Event Dispatch](Events/event-dispatch.md) | Event ownership, frame-phase delivery, re-entrancy, batching, propagation, subscription lifetime and the debugger. | [Events](../Documentations/docs/core_events.md) |
 | [Flow](Flow/runtime-execution.md) | Graph ownership, execution flow, generated runtime, build boundaries and hot reload. | [Runtime containers](../Documentations/docs/flow_runtime_architecture.md) |
 | [Game World](Gameplay/game-world.md) | World and subsystem lifecycle, tick phases and order, and world access during destruction. | [World and Actors](../Documentations/docs/gameplay_world.md) |
+| [Screenshot Capture](Gameplay/screenshot-capture.md) | Offscreen camera submissions, preparation and image delivery. | |
 | [Localization](Localization/localization.md) | String tables, lookup and fallback, language selection, loading and UI refresh. | [Localization](../Documentations/docs/core_localization.md) |
 | [Runtime Settings](Settings/runtime-settings.md) | Setting model, edit state, apply and persistence semantics, ownership and the settings window. | [Settings](../Documentations/docs/gameplay_settings.md) |
 | [UI Elements](UIElement/DESIGN.md) | Structured frontend design system, visual tokens and interaction rules. | [UI Toolkit](../Documentations/docs/ui_toolkit.md) |

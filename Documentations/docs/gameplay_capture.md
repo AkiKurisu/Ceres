@@ -19,8 +19,6 @@ tool.ScreenshotMode = ScreenshotMode.Camera;
 tool.SourceCamera = Camera.main;
 tool.SuperSize = 2;
 tool.EnableHDR = false;
-tool.DelayFrames = 1;
-tool.MaxWarmupFrames = 32;
 tool.TakeScreenshot();
 ```
 
@@ -29,9 +27,9 @@ Game view size multiplied by `SuperSize`. Screen mode captures the current
 screen buffer and therefore includes rendered overlay UI. `SuperSize` affects
 Camera mode only.
 
-Camera capture uses an isolated hidden Camera copied from the source. Async
-capture waits at least `DelayFrames` and stops waiting at `MaxWarmupFrames`;
-render-pipeline integrations may report additional temporal warmup blockers.
+The tool uses Offscreen Capture in Camera mode. It submits an isolated,
+unscheduled camera for the final image, with one preparation submission when
+the render pipeline requires a scene-color input.
 
 The tool encodes the result as PNG, passes it to `GalleryUtility`, and raises
 the static `OnScreenshotStart` and `OnScreenshotEnd` observables. The
@@ -45,7 +43,9 @@ persistent asset store.
 
 ## Low-level Camera Capture
 
-Use the synchronous API when an immediate render and CPU readback is acceptable:
+The synchronous API performs one manual render with the source camera's
+rendering settings. It reads back in the format corresponding to the requested
+render target. Use it when immediate rendering and CPU readback are acceptable:
 
 ```csharp
 using Ceres.Gameplay.Capture;
@@ -67,30 +67,32 @@ finally
 }
 ```
 
-For an asynchronous GPU readback:
+For Offscreen Capture with asynchronous GPU readback in Play mode:
 
 ```csharp
 using Ceres.Gameplay.Capture;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
-ScreenshotUtility.CaptureRawScreenshotAsync(
+Texture2D image = await ScreenshotUtility.CaptureRawScreenshotAsync(
     Camera.main,
     new Vector2(3840, 2160),
-    renderTextureFormat: RenderTextureFormat.ARGBHalf,
-    delayFrames: 2,
-    onComplete: image =>
-    {
-        GalleryUtility.SavePngToGallery(image.EncodeToPNG());
-        Object.Destroy(image);
-    },
-    maxWarmupFrames: 32).Forget();
+    renderTextureFormat: RenderTextureFormat.ARGBHalf);
+
+try
+{
+    GalleryUtility.SavePngToGallery(image.EncodeToPNG());
+}
+finally
+{
+    Object.Destroy(image);
+}
 ```
 
-The callback owns the returned `Texture2D` and must destroy it. The synchronous
-camera path uses the current quality anti-aliasing value; the asynchronous path
-uses one sample. HDR half/float captures are converted from linear to gamma
-before the texture is returned.
+The caller owns the returned texture and must destroy it. Offscreen Capture
+converts HDR output to a gamma-encoded image for PNG output. It uses GPU
+readback in Play mode when supported and synchronous readback otherwise, so
+capture outside Play mode does not depend on view repaint.
 
 For an existing `RenderTexture`, `ToTexture2D` performs a synchronous readback
 and `ToTexture2DAsync` uses `AsyncGPUReadback`.
@@ -121,9 +123,7 @@ var request = new ScreenshotRequest
 {
     Mode = ScreenshotMode.Camera,
     Camera = Camera.main,
-    Destination = destination,
-    DelayFrames = 1,
-    MaxWarmupFrames = 32
+    Destination = destination
 };
 
 ScreenshotUtility.ScreenshotHandler handler =
@@ -133,8 +133,8 @@ handler.Dispose();
 ```
 
 The destination must exist before the call and remains owned by the caller.
-Always dispose the returned handler; it owns temporary capture state, not the
-destination texture.
+Keep the returned handler alive through readback, then dispose it. It owns
+temporary capture state, not the destination texture.
 
 ## Gallery Output
 

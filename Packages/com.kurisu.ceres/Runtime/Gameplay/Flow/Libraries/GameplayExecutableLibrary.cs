@@ -166,14 +166,22 @@ namespace Ceres.Gameplay.Flow.Utilities
         /// <param name="size"></param>
         /// <param name="depthBuffer"></param>
         /// <param name="renderTextureFormat"></param>
-        /// <param name="delayFrames"></param>
         /// <param name="onComplete"></param>
         /// <returns></returns>
         [ExecutableFunction, CeresLabel("Capture Raw Screenshot"), CeresGroup("Gameplay/Capture")]
-        public static void Flow_CaptureRawScreenshotAsync(Camera camera, Vector2 size, 
-            int depthBuffer = 24, RenderTextureFormat renderTextureFormat = RenderTextureFormat.ARGB32, int delayFrames = 1, Action<Texture2D> onComplete = null)
+        public static void Flow_CaptureRawScreenshotAsync(Camera camera, Vector2 size,
+            int depthBuffer = 24, RenderTextureFormat renderTextureFormat = RenderTextureFormat.ARGB32, Action<Texture2D> onComplete = null)
         {
-            ScreenshotUtility.CaptureRawScreenshotAsync(camera, size, depthBuffer, renderTextureFormat, delayFrames, onComplete).Forget();
+            Capture().Forget();
+
+            async UniTask Capture()
+            {
+                var picture = await ScreenshotUtility.CaptureRawScreenshotAsync(camera, size, depthBuffer, renderTextureFormat);
+                if (onComplete != null)
+                    onComplete(picture);
+                else
+                    UnityEngine.Object.Destroy(picture);
+            }
         }
         
         /// <summary>

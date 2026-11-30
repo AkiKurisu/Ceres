@@ -50,25 +50,7 @@ namespace Ceres.Gameplay.Capture
             set => enableHDR = value;
         }
         
-        [Range(1, 30)]
-        [SerializeField] 
-        private int delayFrames = 1;
-
-        public int DelayFrames
-        {
-            get => delayFrames;
-            set => delayFrames = value;
-        }
-
-        [Range(1, 120)]
-        [SerializeField]
-        private int maxWarmupFrames = 32;
-
-        public int MaxWarmupFrames
-        {
-            get => maxWarmupFrames;
-            set => maxWarmupFrames = Mathf.Clamp(value, 1, 120);
-        }
+        private static bool _capturingOffscreen;
 
         private Texture2D _captureTex;
 
@@ -102,47 +84,104 @@ namespace Ceres.Gameplay.Capture
             return sourceCamera;
         }
 
-        private IEnumerator TakeScreenshotCoroutine()
+        private async UniTask TakeScreenshotAsync()
         {
-            DestroySafe(_captureTex);
+            if (_capturingOffscreen)
+                return;
 
-            // Can modify settings here
-            OnTakeScreenshotStart();
-            
-            // Capture
-            if (ScreenshotMode == ScreenshotMode.Screen)
+            _capturingOffscreen = true;
+            bool screenCapture = false;
+            bool saved = false;
+            try
             {
-                yield return new WaitForEndOfFrame();
-                ScreenshotUtility.CaptureScreenshotAsync(ProcessPicture).Forget();
+                DestroySafe(_captureTex);
+                _captureTex = null;
+
+                // Can modify settings here
+                OnTakeScreenshotStart();
+
+                // Capture
+                if (ScreenshotMode == ScreenshotMode.Screen)
+                {
+                    StartCoroutine(TakeScreenScreenshot());
+                    screenCapture = true;
+                    return;
+                }
+
+                var picture = await ScreenshotUtility.CaptureRawScreenshotAsync(GetCamera(),
+                    GameViewUtils.GetSizeOfMainGameView() * SuperSize,
+                    renderTextureFormat: EnableHDR ? RenderTextureFormat.ARGBFloat : RenderTextureFormat.ARGB32);
+
+                if (!this)
+                {
+                    DestroySafe(picture);
+                    return;
+                }
+
+                _captureTex = picture;
+                var png = await EncodeOffscreenPictureAsync(picture);
+                GalleryUtility.SavePngToGallery(png);
+                saved = true;
             }
-            else
+            finally
             {
-                var screenSize = GameViewUtils.GetSizeOfMainGameView() * SuperSize;
-                ScreenshotUtility.CaptureRawScreenshotAsync(GetCamera(), screenSize,
-                    renderTextureFormat: EnableHDR ? RenderTextureFormat.ARGBFloat : RenderTextureFormat.ARGB32,
-                    delayFrames: DelayFrames,
-                    onComplete: ProcessPicture,
-                    maxWarmupFrames: MaxWarmupFrames).Forget();
+                try
+                {
+                    if (!screenCapture)
+                        FinishScreenshot(saved);
+                }
+                finally
+                {
+                    _capturingOffscreen = false;
+                }
             }
         }
 
-        private void ProcessPicture(Texture2D target)
+        private IEnumerator TakeScreenScreenshot()
+        {
+            yield return new WaitForEndOfFrame();
+            ScreenshotUtility.CaptureScreenshotAsync(ProcessScreenPicture).Forget();
+        }
+
+        private void ProcessScreenPicture(Texture2D picture)
         {
             // Encode
-            _captureTex = target;
-            var byteArray = target.EncodeToPNG();
-            GalleryUtility.SavePngToGallery(byteArray);
+            _captureTex = picture;
+            GalleryUtility.SavePngToGallery(picture.EncodeToPNG());
+            FinishScreenshot(saved: true);
+        }
 
-            OnTakeScreenshotEnd();
-
-#if UNITY_EDITOR
-            if (openFolderAfterCapture && Application.isEditor)
+        private void FinishScreenshot(bool saved)
+        {
+            try
             {
-                System.Diagnostics.Process.Start(GalleryUtility.SnapshotFolderPath);
+                OnTakeScreenshotEnd();
+#if UNITY_EDITOR
+                if (saved && openFolderAfterCapture && Application.isEditor)
+                    System.Diagnostics.Process.Start(GalleryUtility.SnapshotFolderPath);
+#endif
             }
+            finally
+            {
+#if UNITY_EDITOR
+                DestroySafe(_captureTex);
+                _captureTex = null;
+#endif
+            }
+        }
 
-            DestroySafe(_captureTex);
-            _captureTex = null;
+        private static UniTask<byte[]> EncodeOffscreenPictureAsync(Texture2D picture)
+        {
+#if UNITY_WEBGL
+            return UniTask.FromResult(picture.EncodeToPNG());
+#else
+            if (!Application.isPlaying)
+                return UniTask.FromResult(picture.EncodeToPNG());
+
+            var data = picture.GetRawTextureData<byte>().ToArray();
+            var format = picture.graphicsFormat;
+            uint width = (uint)picture.width, height = (uint)picture.height;
+            return UniTask.RunOnThreadPool(() => ImageConversion.EncodeArrayToPNG(data, format, width, height));
 #endif
         }
 
@@ -169,7 +208,7 @@ namespace Ceres.Gameplay.Capture
         [ExecutableFunction]
         public void TakeScreenshot()
         {
-            StartCoroutine(TakeScreenshotCoroutine());
+            TakeScreenshotAsync().Forget();
         }
 
         /// <summary>
