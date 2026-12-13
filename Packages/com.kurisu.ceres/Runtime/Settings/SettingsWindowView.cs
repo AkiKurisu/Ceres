@@ -196,12 +196,13 @@ namespace Ceres.Settings.UI
         }
 
         /// <summary>
-        /// Pad each element marked with <see cref="SafeAreaClassName"/> by the part of it outside the safe area, in panel coordinates with a top-left origin.
+        /// Pad each element marked with <see cref="SafeAreaClassName"/> by the part of it outside the safe area, in panel coordinates with a top-left origin
+        /// for a panel of <paramref name="panelSize"/>. The area follows the panel size of each layout pass, so a scale change applied later stays consistent.
         /// The horizontal insets are mirrored so content stays centered when only one side has a cutout
         /// </summary>
-        public void SetSafeArea(Rect safeArea)
+        public void SetSafeArea(Rect safeArea, Vector2 panelSize)
         {
-            _safeArea = safeArea;
+            _safeArea = new Rect(safeArea.x / panelSize.x, safeArea.y / panelSize.y, safeArea.width / panelSize.x, safeArea.height / panelSize.y);
             foreach (var element in _safeAreaElements) ApplySafeArea(element);
         }
 
@@ -209,7 +210,8 @@ namespace Ceres.Settings.UI
         {
             var bound = element.worldBound;
             var panel = _root.worldBound;
-            if (_safeArea is not { } safe || float.IsNaN(bound.width) || float.IsNaN(panel.width)) return;
+            if (_safeArea is not { } area || float.IsNaN(bound.width) || float.IsNaN(panel.width)) return;
+            var safe = new Rect(panel.x + area.x * panel.width, panel.y + area.y * panel.height, area.width * panel.width, area.height * panel.height);
             float side = Mathf.Max(0, safe.xMin - panel.xMin, panel.xMax - safe.xMax);
             element.style.paddingLeft = Mathf.Max(0, panel.xMin + side - bound.xMin);
             element.style.paddingTop = Mathf.Max(0, safe.yMin - bound.yMin);
