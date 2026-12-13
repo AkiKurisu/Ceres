@@ -5,6 +5,29 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- World subsystems can run after all `LateUpdate` calls with `LateTick` and set their execution order in each tick phase with `[WorldSubsystemOrder]`.
+- Added `MathUtils.FromToRotation` to compute the rotation between two directions.
+
+### Changed
+
+- Camera screenshots now render offscreen without waiting for game frames or changing the source camera.
+- Await `ScreenshotUtility.CaptureRawScreenshotAsync` to receive the texture instead of passing a callback. The caller must destroy the texture after use.
+- The Ceres pages in Project Settings are now named Flow, Gameplay and Runtime Console.
+
+### Removed
+
+- Removed the screenshot delay and warmup frame settings.
+- Removed the global Depth of Field toggle. Review Motion Blur in existing graphics settings assets because its flag now occupies the former Depth of Field bit.
+
+### Fixed
+
+- `MathUtils.Angle` now returns the correct angle for non-unit vectors.
+- Merged events now return to the pool after a batch is flushed.
+
 ## [1.1.2] - 2026-10-17
 
 ### Added
