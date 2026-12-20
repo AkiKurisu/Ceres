@@ -148,6 +148,10 @@ namespace Ceres.ContentPipeline
                         $"[Ceres.ContentPipeline] Update is up to date; reusing '{previousManifest.buildId}'.");
                     return;
                 }
+                // Removed scopes trigger an update, but the new manifest no longer contains them.
+                impactedScopes = impactedScopes
+                    .Intersect(currentSnapshot.Scopes.Select(scope => scope.id), StringComparer.Ordinal)
+                    .ToArray();
                 contentStatePath = ResolveArtifactPath(request.BaselineManifestPath, baseline.contentStateRelativePath);
             }
 
