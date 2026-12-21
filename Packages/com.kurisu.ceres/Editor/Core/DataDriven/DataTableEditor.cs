@@ -17,12 +17,20 @@ namespace Ceres.DataDriven.Editor
 
         private DataTableRowView _dataTableRowView;
 
-        private const string NullType = "Null";
-
         /// <summary>
         /// Subscribe to add custom toolbar
         /// </summary>
         public DrawToolBarDelegate OnDrawToolBar;
+
+        /// <summary>
+        /// Subscribe to accept assets dropped onto the table in the DataTable Editor window
+        /// </summary>
+        public DropObjectsDelegate OnDropObjects;
+
+        /// <summary>
+        /// Whether the table is shown without editing; rows are then edited in the DataTable Editor window
+        /// </summary>
+        public virtual bool IsReadOnly => CeresSettings.Instance.inlineRowReadOnly;
 
         public DataTableRowView GetDataTableRowView()
         {
@@ -35,12 +43,10 @@ namespace Ceres.DataDriven.Editor
         /// </summary>
         protected virtual DataTableRowView CreateDataTableRowView(DataTableDocument document)
         {
-            var rowView = new DataTableRowView(document);
-            if (CeresSettings.Instance.inlineRowReadOnly)
+            return new DataTableRowView(document)
             {
-                rowView.ReadOnly = true;
-            }
-            return rowView;
+                Locked = IsReadOnly
+            };
         }
 
         public override void OnInspectorGUI()
@@ -62,30 +68,18 @@ namespace Ceres.DataDriven.Editor
         {
             var typeProp = serializedObject.FindProperty(nameof(DataTableDocument.m_rowType));
             var reference = typeProp.FindPropertyRelative("serializedTypeString");
-            Type type;
-            try
+            using (new EditorGUI.DisabledScope(IsReadOnly))
             {
-                type = SerializedType.FromString(reference.stringValue);
-            }
-            catch
-            {
-                type = null;
-            }
-            string id = type != null ? type.Name : NullType;
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(new GUIContent("Row Type", "Set DataTable Row Struct Type"), GUILayout.Width(80));
-            if (EditorGUILayout.DropdownButton(new GUIContent(id), FocusType.Keyboard))
-            {
-                var provider = CreateInstance<TypeSearchWindow>();
-                provider.Initialize(typeof(IDataTableRow), selectType =>
+                if (SerializedTypeGUI.LayoutTypeButton(Styles.RowTypeLabel, reference.stringValue))
                 {
-                    if (selectType == null) return;
-                    DataTableEditorUtils.SetRowStruct(Document, selectType);
-                    RequestDataTableUpdate();
-                });
-                SearchWindow.Open(new SearchWindowContext(GUIUtility.GUIToScreenPoint(Event.current.mousePosition)), provider);
+                    SerializedTypeGUI.OpenTypeSearch(typeof(IDataTableRow), selectType =>
+                    {
+                        if (selectType == null) return;
+                        DataTableEditorUtils.SetRowStruct(Document, selectType);
+                        RequestDataTableUpdate();
+                    });
+                }
             }
-            GUILayout.EndHorizontal();
         }
 
         #region Cleanup
@@ -120,6 +114,12 @@ namespace Ceres.DataDriven.Editor
             EditorGUIUtility.SetIconSize(new Vector2(16, 16));
             try
             {
+                if (IsReadOnly)
+                {
+                    DrawExportJsonButton();
+                    return;
+                }
+
                 using (new EditorGUI.DisabledScope(!Document.IsModified))
                 {
                     if (GUILayout.Button(Styles.SaveButtonLabel, DataTableEditorUtils.ToolBarButtonStyle))
@@ -129,15 +129,7 @@ namespace Ceres.DataDriven.Editor
                     }
                 }
 
-                if (GUILayout.Button(Styles.ExportJsonButtonLabel, DataTableEditorUtils.ToolBarButtonStyle))
-                {
-                    string path = EditorUtility.SaveFilePanel("Select json file export path", Application.dataPath, Document.name, "json");
-                    if (!string.IsNullOrEmpty(path))
-                    {
-                        File.WriteAllText(path, DataTableEditorUtils.ExportJson(Document));
-                        Debug.Log("<color=#3aff48>DataTable</color>: Export data to json file succeed!");
-                    }
-                }
+                DrawExportJsonButton();
 
                 if (GUILayout.Button(Styles.ImportJsonButtonLabel, DataTableEditorUtils.ToolBarButtonStyle))
                 {
@@ -162,15 +154,28 @@ namespace Ceres.DataDriven.Editor
             finally
             {
                 EditorGUIUtility.SetIconSize(iconSize);
+                GUILayout.FlexibleSpace();
+                GUILayout.EndHorizontal();
             }
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
+        }
+
+        private void DrawExportJsonButton()
+        {
+            if (GUILayout.Button(Styles.ExportJsonButtonLabel, DataTableEditorUtils.ToolBarButtonStyle))
+            {
+                string path = EditorUtility.SaveFilePanel("Select json file export path", Application.dataPath, Document.name, "json");
+                if (!string.IsNullOrEmpty(path))
+                {
+                    File.WriteAllText(path, DataTableEditorUtils.ExportJson(Document));
+                    Debug.Log("<color=#3aff48>DataTable</color>: Export data to json file succeed!");
+                }
+            }
         }
 
         /// <summary>
         /// Request change DataTable in editor
         /// </summary>
-        protected void RequestDataTableUpdate()
+        public void RequestDataTableUpdate()
         {
             DataTableEditorUtils.OnDataTablePreUpdate?.Invoke(Document);
             Document.SetModified();
@@ -199,6 +204,8 @@ namespace Ceres.DataDriven.Editor
             public static readonly GUIContent SaveButtonLabel = new("  Save", EditorGUIUtility.IconContent("SaveActive").image);
 
             public static readonly GUIContent ImportJsonButtonLabel = new("  Import Json", EditorGUIUtility.IconContent("d_Import@2x").image);
+
+            public static readonly GUIContent RowTypeLabel = new("Row Type", "Set DataTable Row Struct Type");
 
             public static readonly GUIContent ExportJsonButtonLabel = new("  Export Json", EditorGUIUtility.IconContent("SaveAs@2x").image);
         }

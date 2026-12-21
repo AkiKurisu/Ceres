@@ -1,6 +1,5 @@
 using System;
 using UnityEditor;
-using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 
 namespace Ceres.Serialization.Editor
@@ -8,8 +7,6 @@ namespace Ceres.Serialization.Editor
     [CustomPropertyDrawer(typeof(SerializedObjectBase), true)]
     public sealed class SerializedObjectDrawer : PropertyDrawer
     {
-        private const string NullType = "Null";
-
         private Type GetFieldType()
         {
             var fieldType = fieldInfo.FieldType;
@@ -69,7 +66,6 @@ namespace Ceres.Serialization.Editor
             var handle = new SoftObjectHandle(objectHandleProp.ulongValue);
             var type = SerializedType.FromString(reference.stringValue);
             SerializedObjectWrapper wrapper = SerializedObjectWrapperManager.GetWrapper(type, handle);
-            string id = type != null ? type.Name : NullType;
             if (type != null && !wrapper)
             {
                 wrapper = SerializedObjectWrapperManager.CreateWrapper(type, ref handle);
@@ -77,25 +73,21 @@ namespace Ceres.Serialization.Editor
                 property.serializedObject.ApplyModifiedProperties();
             }
 
-            EditorGUI.BeginProperty(position, label, property);
+            label = EditorGUI.BeginProperty(position, label, property);
             var totalHeight = position.height;
             position.height = EditorGUIUtility.singleLineHeight;
 
             float width = position.width;
             float x = position.x;
-            position.width = GUI.skin.label.CalcSize(label).x;
-            GUI.Label(position, label);
-            position.x += position.width + 10;
-            position.width = width - position.width - 10;
-            if (EditorGUI.DropdownButton(position, new GUIContent(id), FocusType.Keyboard))
+            var buttonRect = SerializedTypeGUI.PrefixLabel(position, property, label);
+            if (SerializedTypeGUI.TypeButton(buttonRect, reference.stringValue))
             {
-                var provider = ScriptableObject.CreateInstance<TypeSearchWindow>();
-                provider.Initialize(fieldType!.GetGenericArguments()[0], (selectType) =>
+                SerializedTypeGUI.OpenTypeSearch(fieldType!.GetGenericArguments()[0], selectType =>
                 {
-                    reference.stringValue = selectType != null ? SerializedType.ToString(selectType) : string.Empty;
+                    reference.stringValue = SerializedType.ToString(selectType);
                     if (selectType != null)
                     {
-                        wrapper = SerializedObjectWrapperManager.CreateWrapper(type, ref handle);
+                        wrapper = SerializedObjectWrapperManager.CreateWrapper(selectType, ref handle);
                     }
                     else
                     {
@@ -105,7 +97,6 @@ namespace Ceres.Serialization.Editor
                     objectHandleProp.ulongValue = handle.Handle;
                     property.serializedObject.ApplyModifiedProperties();
                 });
-                SearchWindow.Open(new SearchWindowContext(GUIUtility.GUIToScreenPoint(Event.current.mousePosition)), provider);
             }
             position.x = x;
             if (wrapper && !string.IsNullOrEmpty(json.stringValue))
@@ -160,17 +151,13 @@ namespace Ceres.Serialization.Editor
                 property.serializedObject.ApplyModifiedProperties();
             }
 
-            EditorGUI.BeginProperty(position, label, property);
+            label = EditorGUI.BeginProperty(position, label, property);
             var totalHeight = position.height;
             position.height = EditorGUIUtility.singleLineHeight;
 
             float width = position.width;
             float x = position.x;
-            position.width = GUI.skin.label.CalcSize(label).x;
-            GUI.Label(position, label);
-            position.x += position.width + 10;
-            position.width = width - position.width - 10;
-            position.x = x;
+            EditorGUI.LabelField(position, label);
             if (wrapper && !string.IsNullOrEmpty(json.stringValue))
             {
                 JsonUtility.FromJsonOverwrite(json.stringValue, wrapper.Value);

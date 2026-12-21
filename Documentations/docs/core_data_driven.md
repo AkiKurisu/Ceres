@@ -76,6 +76,10 @@ Edits are kept in a document until **Save**. Closing the Inspector or window
 saves pending edits. Saving writes the `.datatable` file and reimports the
 table. The Inspector and the window share one document for the same file.
 
+With **Project Settings > Ceres > Inline Row ReadOnly** enabled, the Inspector
+shows the table without editing: rows, row type and the row list are locked, and
+**Open in DataTable Editor** opens the window, where the table stays editable.
+
 The source is UTF-8 JSON with one object per row:
 
 ```json
@@ -238,8 +242,10 @@ as for a `.datatable` file. Inline rows are never imported and have no runtime
 table; use a `.datatable` file for anything loaded at runtime.
 
 For a custom window, derive behavior from `DataTableEditorExtension` and open it
-with `DataTableEditorWindow.OpenWindowWithExtensions`. `OnDataTablePreUpdate`
-and `OnDataTablePostUpdate` observe edits made in the editors.
+with `DataTableEditorWindow.OpenWindowWithExtensions`. Subscribe to
+`DataTableEditor.OnDrawToolBar` to add toolbar buttons and to
+`DataTableEditor.OnDropObjects` to accept assets dropped onto the window's table.
+`OnDataTablePreUpdate` and `OnDataTablePostUpdate` observe edits made in the editors.
 
 Related API: <xref:Ceres.DataDriven.DataTable>,
 <xref:Ceres.DataDriven.DataTableManager>,

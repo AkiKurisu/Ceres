@@ -50,11 +50,17 @@ namespace Ceres.DataDriven.Editor
                 EditorGUILayout.HelpBox(_error, MessageType.Error);
                 return;
             }
-            if (!AssetDatabase.LoadMainAssetAtPath(((AssetImporter)target).assetPath))
+            var table = AssetDatabase.LoadMainAssetAtPath(((AssetImporter)target).assetPath) as DataTable;
+            if (!table)
             {
                 EditorGUILayout.HelpBox("The table failed to import. See the Console for details.", MessageType.Error);
             }
-            if (_editor) _editor.OnInspectorGUI();
+            if (!_editor) return;
+            _editor.OnInspectorGUI();
+            if (_editor.IsReadOnly && table && GUILayout.Button("Open in DataTable Editor"))
+            {
+                DataTableEditorWindow.OpenWindow(table);
+            }
         }
     }
 }

@@ -10,52 +10,121 @@ namespace Ceres.Serialization.Editor
     [CustomPropertyDrawer(typeof(SerializedTypeBase), true)]
     public class SerializedTypeDrawer : PropertyDrawer
     {
-        private const string NullType = "Null";
-
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             return EditorGUIUtility.singleLineHeight;
         }
-        
+
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            EditorGUI.BeginProperty(position, label, property);
-            position.height = EditorGUIUtility.singleLineHeight;
             var reference = property.FindPropertyRelative("serializedTypeString");
             var fieldType = fieldInfo.FieldType;
             if (fieldType.IsArray)
             {
                 fieldType = fieldType.GetElementType();
             }
+            label = EditorGUI.BeginProperty(position, label, property);
+            position.height = EditorGUIUtility.singleLineHeight;
+            var buttonRect = SerializedTypeGUI.PrefixLabel(position, property, label);
+            if (SerializedTypeGUI.TypeButton(buttonRect, reference.stringValue))
+            {
+                SerializedTypeGUI.OpenTypeSearch(ReflectionUtility.GetGenericArgumentType(fieldType), selectType =>
+                {
+                    reference.stringValue = SerializedType.ToString(selectType);
+                    property.serializedObject.ApplyModifiedProperties();
+                });
+            }
+            EditorGUI.EndProperty();
+        }
+    }
+
+    /// <summary>
+    /// Shared layout of a serialized type selector: standard prefix label, short type name, full name in the tooltip
+    /// </summary>
+    public static class SerializedTypeGUI
+    {
+        private static GUIStyle _missingStyle;
+
+        /// <summary>
+        /// Draw the prefix label and return the control rect; array elements get no label
+        /// </summary>
+        public static Rect PrefixLabel(Rect position, SerializedProperty property, GUIContent label)
+        {
+            // Unity labels an array element with its first string field, which is the raw type string here
+            if (property.propertyPath.EndsWith("]"))
+            {
+                label = GUIContent.none;
+            }
+            return EditorGUI.PrefixLabel(position, label);
+        }
+
+        /// <summary>
+        /// Draw a dropdown button for a serialized type string, returning true when clicked
+        /// </summary>
+        public static bool TypeButton(Rect position, string serializedTypeString)
+        {
+            var content = GetContent(serializedTypeString, out bool missing);
+            var style = EditorStyles.popup;
+            if (missing)
+            {
+                _missingStyle ??= new GUIStyle(EditorStyles.popup)
+                {
+                    normal = { textColor = new Color(0.95f, 0.65f, 0.25f) },
+                    focused = { textColor = new Color(0.95f, 0.65f, 0.25f) },
+                    hover = { textColor = new Color(0.95f, 0.65f, 0.25f) }
+                };
+                style = _missingStyle;
+            }
+            return EditorGUI.DropdownButton(position, content, FocusType.Keyboard, style);
+        }
+
+        /// <summary>
+        /// Draw a layout type selector with a standard prefix label, returning true when clicked
+        /// </summary>
+        public static bool LayoutTypeButton(GUIContent label, string serializedTypeString)
+        {
+            var position = EditorGUILayout.GetControlRect();
+            position = EditorGUI.PrefixLabel(position, label);
+            return TypeButton(position, serializedTypeString);
+        }
+
+        public static void OpenTypeSearch(Type searchType, Action<Type> onSelect)
+        {
+            var provider = ScriptableObject.CreateInstance<TypeSearchWindow>();
+            provider.Initialize(searchType, onSelect);
+            SearchWindow.Open(new SearchWindowContext(GUIUtility.GUIToScreenPoint(Event.current.mousePosition)), provider);
+        }
+
+        public static GUIContent GetContent(string serializedTypeString, out bool missing)
+        {
+            missing = false;
+            // Earlier drawers stored "Null" for a cleared type
+            if (string.IsNullOrEmpty(serializedTypeString) || serializedTypeString == "Null")
+            {
+                return new GUIContent("None");
+            }
             Type type;
             try
             {
-                type = SerializedType.FromString(reference.stringValue);
+                type = SerializedType.FromString(serializedTypeString);
             }
             catch
             {
                 type = null;
             }
-            string id = type != null ? type.Name : NullType;
-            float width = position.width;
-            position.width = Mathf.Min(GUI.skin.label.CalcSize(label).x, width * 0.5f - 10);
-            GUI.Label(position, label);
-            position.x += position.width + 10;
-            position.width = width - position.width - 10;
-            if (EditorGUI.DropdownButton(position, new GUIContent(id), FocusType.Keyboard))
+            if (type != null)
             {
-                var provider = ScriptableObject.CreateInstance<TypeSearchWindow>();
-                provider.Initialize(ReflectionUtility.GetGenericArgumentType(fieldType), selectType =>
-                {
-                    reference.stringValue = selectType != null ? SerializedType.ToString(selectType) : NullType;
-                    property.serializedObject.ApplyModifiedProperties();
-                });
-                SearchWindow.Open(new SearchWindowContext(GUIUtility.GUIToScreenPoint(Event.current.mousePosition)), provider);
+                return new GUIContent(type.Name, $"{type.FullName}\n{type.Assembly.GetName().Name}");
             }
-            EditorGUI.EndProperty();
+            missing = true;
+            var typeName = SerializedType.GetTypeName(serializedTypeString);
+            if (string.IsNullOrEmpty(typeName)) typeName = serializedTypeString;
+            var shortName = typeName.Split(',')[0];
+            shortName = shortName[(shortName.LastIndexOf('.') + 1)..];
+            return new GUIContent($"{shortName} (Missing)", $"Type '{typeName}' could not be found.");
         }
     }
-    
+
     public class TypeSearchWindow : ScriptableObject, ISearchWindowProvider
     {
         private Texture2D _indentationIcon;

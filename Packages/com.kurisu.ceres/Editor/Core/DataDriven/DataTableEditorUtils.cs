@@ -13,6 +13,8 @@ namespace Ceres.DataDriven.Editor
     /// </summary>
     public delegate void DrawToolBarDelegate(DataTableEditor tableEditor);
 
+    public delegate void DropObjectsDelegate(DataTableEditor tableEditor, UnityEngine.Object[] objects);
+
     /// <summary>
     /// Delegate for observe DataTable document update in editor
     /// </summary>

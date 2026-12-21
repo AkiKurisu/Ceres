@@ -63,6 +63,8 @@ namespace Ceres.Editor
         
         private class Styles
         {
+            public static GUIStyle Title;
+
             public static readonly GUIContent StackTraceSchedulerLabel = new("Stack Trace",
                 "Allow trace scheduled task in editor.");
 
@@ -75,7 +77,7 @@ namespace Ceres.Editor
                 "Disable only after checking that all DataTables exist.");
 
             public static readonly GUIContent InlineRowReadOnlyLabel = new("Inline Row ReadOnly",
-                "Enable to make the DataTableRow in the inspector list view read-only.");
+                "Show DataTables read-only in the Inspector and edit them in the DataTable Editor window.");
 
             public static readonly GUIContent ConfigSerializerLabel = new("Config Serializer",
                 "Set the serializer type for user data config files.");
@@ -110,16 +112,30 @@ namespace Ceres.Editor
 
         public override void OnGUI(string searchContext)
         {
-            DrawModuleSettings();
-            DrawSchedulerSettings();
-            DrawDataTableSettings();
-            DrawConfigSettings();
+            var labelWidth = EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth = 180;
+            try
+            {
+                DrawModuleSettings();
+                DrawSchedulerSettings();
+                DrawDataTableSettings();
+                DrawConfigSettings();
+            }
+            finally
+            {
+                EditorGUIUtility.labelWidth = labelWidth;
+            }
+        }
+
+        private static void DrawTitle(string title)
+        {
+            Styles.Title ??= new GUIStyle(EditorStyles.boldLabel);
+            GUILayout.Label(title, Styles.Title);
         }
 
         private void DrawModuleSettings()
         {
-            var titleStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            GUILayout.Label("Module Settings", titleStyle);
+            DrawTitle("Module Settings");
             GUILayout.BeginVertical(GUI.skin.box);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(CeresSettings.modules)), Styles.ModulesLabel, true);
             if (_settingsObject.ApplyModifiedPropertiesWithoutUndo())
@@ -153,8 +169,7 @@ namespace Ceres.Editor
 
         private void DrawSchedulerSettings()
         {
-            var titleStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            GUILayout.Label("Scheduler Settings", titleStyle);
+            DrawTitle("Scheduler Settings");
             GUILayout.BeginVertical(GUI.skin.box);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(CeresSettings.schedulerStackTrace)), Styles.StackTraceSchedulerLabel);
             if (_settingsObject.ApplyModifiedPropertiesWithoutUndo())
@@ -166,8 +181,7 @@ namespace Ceres.Editor
 
         private void DrawDataTableSettings()
         {
-            var titleStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            GUILayout.Label("DataTable Settings", titleStyle);
+            DrawTitle("DataTable Settings");
             GUILayout.BeginVertical(GUI.skin.box);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(CeresSettings.initializeDataTableManagerOnLoad)), Styles.InitializeDataTableManagerOnLoadLabel);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(CeresSettings.validateDataTableBeforeLoad)), Styles.ValidateDataTableBeforeLoadLabel);
@@ -181,8 +195,7 @@ namespace Ceres.Editor
 
         private void DrawConfigSettings()
         {
-            var titleStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            GUILayout.Label("Config Settings", titleStyle);
+            DrawTitle("Config Settings");
             GUILayout.BeginVertical(GUI.skin.box);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(CeresSettings.configSerializer)), Styles.ConfigSerializerLabel);
             EditorGUILayout.PropertyField(_settingsObject.FindProperty(nameof(CeresSettings.password)), Styles.PasswordLabel);

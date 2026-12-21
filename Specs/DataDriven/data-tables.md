@@ -4,7 +4,7 @@
 |---|---|
 | Version | 1.1.2 |
 | Status | Living |
-| Date | 2026-10-18 |
+| Date | 2026-12-21 |
 
 For authoring steps and public APIs, see the
 [Data Driven guide](../../Documentations/docs/core_data_driven.md).
@@ -57,6 +57,11 @@ separate source. Inline rows open in the same editing document and editors as a
 source and are written back into the owner asset on save. They are never
 imported and have no runtime table; anything loaded at runtime comes from a
 source table.
+
+The DataTable Editor window is always an editing surface. The Inspector edits a
+table only while the project allows it; when the Inspector is set read-only it
+presents rows, row type and row order without any way to change them, for source
+and inline tables alike, and edits go through the window.
 
 ## Runtime Table
 

@@ -211,7 +211,22 @@ namespace Ceres.DataDriven.Editor
                 _currentEditor.OnInspectorGUI();
             }
             EditorGUILayout.EndScrollView();
+            HandleDropObjects(GUILayoutUtility.GetLastRect());
             EditorGUILayout.EndVertical();
+        }
+
+        private void HandleDropObjects(Rect dropArea)
+        {
+            if (!_currentEditor || _currentEditor.OnDropObjects == null) return;
+            var evt = Event.current;
+            if (evt.type is not (EventType.DragUpdated or EventType.DragPerform) || !dropArea.Contains(evt.mousePosition)) return;
+            DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+            if (evt.type == EventType.DragPerform)
+            {
+                DragAndDrop.AcceptDrag();
+                _currentEditor.OnDropObjects(_currentEditor, DragAndDrop.objectReferences);
+            }
+            evt.Use();
         }
 
         private void RenderDetailsPanel()
@@ -256,6 +271,8 @@ namespace Ceres.DataDriven.Editor
                 DrawRowView();
             }
             
+            public override bool IsReadOnly => false;
+
             protected override DataTableRowView CreateDataTableRowView(DataTableDocument document)
             {
                 var rowView = base.CreateDataTableRowView(document);

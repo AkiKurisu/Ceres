@@ -25,7 +25,15 @@ namespace Ceres.DataDriven.Editor
         
         private int _selectIndex;
         
+        /// <summary>
+        /// Draw cells read-only; rows can still be added, removed and reordered
+        /// </summary>
         public bool ReadOnly { get; set; }
+
+        /// <summary>
+        /// Draw cells read-only and disable adding, removing, reordering and clearing rows
+        /// </summary>
+        public bool Locked { get; set; }
                 
         private static readonly int[] DefaultIndices = Array.Empty<int>();
         
@@ -54,10 +62,15 @@ namespace Ceres.DataDriven.Editor
                     _selectIndex = -1;
                 }
                 _reorderableList.multiSelect = true;
+                _reorderableList.draggable = !Locked;
+                _reorderableList.displayAdd = !Locked;
+                _reorderableList.displayRemove = !Locked;
+                _reorderableList.footerHeight = Locked ? 0f : 20f;
+                bool readOnly = ReadOnly || Locked;
                 _reorderableList.elementHeightCallback = index =>
                 {
                     var prop = rowsProp.GetArrayElementAtIndex(index);
-                    if (ReadOnly)
+                    if (readOnly)
                     {
                         return EditorGUIUtility.singleLineHeight;
                     }
@@ -70,7 +83,7 @@ namespace Ceres.DataDriven.Editor
                 _reorderableList.drawElementCallback = (rect, index, selected, focused) =>
                 {
                     var prop = rowsProp.GetArrayElementAtIndex(index);
-                    if (ReadOnly)
+                    if (readOnly)
                     {
                         DrawReadOnlyDataTableRow(rect, header.Count, rowStructType, prop);
                     }
@@ -110,7 +123,7 @@ namespace Ceres.DataDriven.Editor
             }
 
             Event evt = Event.current;
-            if (evt.type == EventType.ContextClick && GUILayoutUtility.GetLastRect().Contains(evt.mousePosition))
+            if (!Locked && evt.type == EventType.ContextClick && GUILayoutUtility.GetLastRect().Contains(evt.mousePosition))
             {
                 GenericMenu menu = new();
                 menu.AddItem(new GUIContent("Clear"), false, () =>
@@ -246,11 +259,18 @@ namespace Ceres.DataDriven.Editor
             rect.height = EditorGUIUtility.singleLineHeight;
             var rowIdProp = property.FindPropertyRelative("RowId");
             string rowId = rowIdProp.stringValue;
-            EditorGUI.PropertyField(rect, rowIdProp, GUIContent.none);
-            if (rowId != rowIdProp.stringValue)
+            if (Locked)
             {
-                DataTableEditorUtils.ValidateNewRowId(Table, rowId, rowIdProp.stringValue, out string validId);
-                rowIdProp.stringValue = validId;
+                EditorGUI.LabelField(rect, rowId);
+            }
+            else
+            {
+                EditorGUI.PropertyField(rect, rowIdProp, GUIContent.none);
+                if (rowId != rowIdProp.stringValue)
+                {
+                    DataTableEditorUtils.ValidateNewRowId(Table, rowId, rowIdProp.stringValue, out string validId);
+                    rowIdProp.stringValue = validId;
+                }
             }
             rect.x += rect.width + ColumSpace;
             rect.height = height;
