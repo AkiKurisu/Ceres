@@ -90,7 +90,8 @@ namespace Ceres.Resource.Editor
             {
                 foreach (var group in aaContext.Settings.groups)
                 {
-                    if (!group || !group.HasSchema<BundledAssetGroupSchema>()) continue;
+                    if (!group) continue;
+                    if (!group.HasSchema<BundledAssetGroupSchema>() && !group.HasSchema<ContentDirectoryGroupSchema>()) continue;
                     bool include = _assetGroupFilter(group);
                     if (include == group.IncludeInBuild) continue;
                     changed.Add((group, group.IncludeInBuild));

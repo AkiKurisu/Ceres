@@ -6,6 +6,9 @@ using System.IO;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Build;
 using UnityEditor.AddressableAssets.Settings;
+#if CERES_ADDRESSABLES_4_OR_NEWER
+using UnityEngine.AddressableAssets.ResourceProviders;
+#endif
 
 namespace Ceres.Resource.Editor
 {
@@ -203,6 +206,9 @@ namespace Ceres.Resource.Editor
 
             var builders = settings.DataBuilders;
             int originalBuilderIndex = settings.ActivePlayerDataBuilderIndex;
+#if CERES_ADDRESSABLES_4_OR_NEWER
+            var originalCatalogProvider = settings.CatalogProviderType;
+#endif
             var diagnosticBuilder = ScriptableObject.CreateInstance<CeresAddressablesDiagnosticBuildScript>();
             diagnosticBuilder.hideFlags = HideFlags.HideAndDontSave;
             diagnosticBuilder.name = "Ceres Addressables Diagnostics";
@@ -213,6 +219,11 @@ namespace Ceres.Resource.Editor
             {
                 builders.Add(diagnosticBuilder);
                 settings.ActivePlayerDataBuilderIndex = builders.Count - 1;
+#if CERES_ADDRESSABLES_4_OR_NEWER
+                settings.CatalogProviderType = ResourceSystem.GetCatalogExtension() == ".json"
+                    ? typeof(JsonCatalogProvider)
+                    : typeof(BinaryCatalogProvider);
+#endif
 
                 AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult addressablesResult);
                 if (enableDiagnostics && CeresAddressablesDiagnosticBuildScript.LastException != null)
@@ -224,6 +235,9 @@ namespace Ceres.Resource.Editor
             }
             finally
             {
+#if CERES_ADDRESSABLES_4_OR_NEWER
+                settings.CatalogProviderType = originalCatalogProvider;
+#endif
                 if (originalBuilderIndex >= 0 && originalBuilderIndex < builders.Count)
                 {
                     settings.ActivePlayerDataBuilderIndex = originalBuilderIndex;
