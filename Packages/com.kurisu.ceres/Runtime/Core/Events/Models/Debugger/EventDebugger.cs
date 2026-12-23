@@ -638,8 +638,7 @@ namespace Ceres.Events
                 objectName += "#" + behaviour.gameObject.name;
                 if (withHashCode)
                 {
-                    //Prefer to use instanceID at runtime
-                    objectName += " (" + behaviour.GetInstanceID().ToString("x8") + ")";
+                    objectName += " (" + behaviour.GetEntityId().ToString("x8") + ")";
                 }
             }
             // EventHandler attached to a MonoBehaviour
@@ -648,8 +647,7 @@ namespace Ceres.Events
                 objectName += "#" + bs.Behaviour.gameObject.name;
                 if (withHashCode)
                 {
-                    //Prefer to use instanceID at runtime
-                    objectName += " (" + bs.Behaviour.GetInstanceID().ToString("x8") + ")";
+                    objectName += " (" + bs.Behaviour.GetEntityId().ToString("x8") + ")";
                 }
             }
 

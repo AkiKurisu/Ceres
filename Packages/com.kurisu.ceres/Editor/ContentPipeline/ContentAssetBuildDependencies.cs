@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.Build.Pipeline;
 using UnityEditor.Build.Pipeline.Interfaces;
 using UnityEditor.Build.Pipeline.Utilities;
+using UnityEngine;
 using SbpContentPipeline = UnityEditor.Build.Pipeline.ContentPipeline;
 
 namespace Ceres.ContentPipeline

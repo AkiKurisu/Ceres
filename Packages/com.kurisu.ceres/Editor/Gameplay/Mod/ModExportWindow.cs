@@ -44,11 +44,13 @@ namespace Ceres.Gameplay.Mod.Editor
         
 #pragma warning disable IDE0051
         [OnOpenAsset(-1000)]
+#if UNITY_6000_3_OR_NEWER
+        private static bool OnOpenAsset(EntityId entityId, int _)
+        {
+            var asset = EditorUtility.EntityIdToObject(entityId);
+#else
         private static bool OnOpenAsset(int instanceId, int _)
         {
-#if UNITY_6000_0_OR_NEWER
-            var asset = EditorUtility.EntityIdToObject(instanceId);
-#else
             var asset = EditorUtility.InstanceIDToObject(instanceId);
 #endif
             if (asset is not ModExportConfig config) return false;

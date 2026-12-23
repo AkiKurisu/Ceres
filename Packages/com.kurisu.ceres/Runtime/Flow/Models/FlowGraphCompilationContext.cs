@@ -35,7 +35,11 @@ namespace Ceres.Flow
             /* Bind the SubGraph generated during compilation to the life cycle of Top Level Graph */
             foreach (var pair in _functionGraphInstances)
             {
+#if UNITY_6000_3_OR_NEWER
+                var id = $"CompilerGenerated_{pair.Key.GetEntityId()}";
+#else
                 var id = $"CompilerGenerated_{pair.Key.GetInstanceID()}";
+#endif
                 /* This will let subGraph hidden in flow graph editor */
                 source.AddSubGraphSlot<FlowGraph>(new CeresSubGraphSlot
                 {

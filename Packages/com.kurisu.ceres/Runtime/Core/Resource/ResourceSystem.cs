@@ -10,14 +10,21 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using Cysharp.Threading.Tasks;
 #if (UNITY_6000_0_OR_NEWER && !ENABLE_JSON_CATALOG)
-using System.Reflection;
 using UnityEngine.AddressableAssets.ResourceLocators;
+#if CERES_ADDRESSABLES_4_OR_NEWER
+using ContentCatalogData = UnityEngine.AddressableAssets.ResourceLocators.BinaryContentCatalogData;
+#else
+using System.Reflection;
+#endif
 using UnityEngine.ResourceManagement.ResourceLocations;
 using UnityEngine.ResourceManagement.Util;
 #else
 using System.Text;
 #endif
 using UObject = UnityEngine.Object;
+#if !UNITY_6000_3_OR_NEWER
+using EntityId = System.Int32;
+#endif
 
 namespace Ceres.Resource
 {
@@ -86,7 +93,7 @@ namespace Ceres.Resource
         /// </summary>
         private static uint _version = 1;
 
-        private static readonly Dictionary<int, ResourceHandle> InstanceIDMap = new();
+        private static readonly Dictionary<EntityId, ResourceHandle> InstanceIDMap = new();
 
         private static readonly SparseArray<AsyncOperationStructure> Operations = new(10, int.MaxValue);
 
@@ -218,7 +225,7 @@ namespace Ceres.Resource
 
             void OnHandleOnCompleted(AsyncOperationHandle<GameObject> operationHandle)
             {
-                InstanceIDMap.Add(operationHandle.Result.GetInstanceID(), resourceHandle);
+                InstanceIDMap.Add(operationHandle.Result.GetEntityId(), resourceHandle);
                 callback?.Invoke(operationHandle.Result);
             }
         }
@@ -274,7 +281,7 @@ namespace Ceres.Resource
         {
             if (!gameObject) return;
             
-            if (InstanceIDMap.TryGetValue(gameObject.GetInstanceID(), out var handle))
+            if (InstanceIDMap.TryGetValue(gameObject.GetEntityId(), out var handle))
             {
                 if (!handle.IsValid()) return;
                 ReleaseHandleInternal(handle);
@@ -356,12 +363,12 @@ namespace Ceres.Resource
         #region Extensions
         public static UniTask<T>.Awaiter GetAwaiter<T>(this ResourceHandle<T> handle)
         {
-            return handle.InternalHandle.GetAwaiter();
+            return handle.ToUniTask().GetAwaiter();
         }
 
         public static UniTask.Awaiter GetAwaiter(this ResourceHandle handle)
         {
-            return handle.InternalHandle.GetAwaiter();
+            return handle.ToUniTask().GetAwaiter();
         }
 
         public static UniTask<T> ToUniTask<T>(this ResourceHandle<T> handle)
@@ -528,29 +535,29 @@ namespace Ceres.Resource
         }
 
 #if (UNITY_6000_0_OR_NEWER && !ENABLE_JSON_CATALOG)
+        private static byte[] RewriteBinaryCatalog(byte[] data, string actualPath)
+        {
+            var reader = new BinaryStorageBuffer.Reader(data, 1024, 1024,
+                new ContentCatalogData.Serializer().WithInternalIdResolvingDisabled());
+            var catalog = reader.ReadObject<ContentCatalogData>(0, out _, false)
+                ?? throw new InvalidDataException("Cannot read the Addressables binary catalog.");
+            var entries = CreateModifiedBinaryCatalogEntries(catalog,
+                id => ResolveDynamicCatalogInternalId(id, actualPath));
+#if CERES_ADDRESSABLES_4_OR_NEWER
+            catalog.m_Entries = entries;
+#else
+            typeof(ContentCatalogData).GetField("m_Entries", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(catalog, entries);
+#endif
+            var writer = new BinaryStorageBuffer.Writer(0, new ContentCatalogData.Serializer());
+            writer.WriteObject(catalog, false);
+            return writer.SerializeToByteArray();
+        }
+
         private static void ProcessBinaryCatalog(string path, string actualPath)
         {
-            // Load the binary catalog
             var data = File.ReadAllBytes(path);
-            var reader = new BinaryStorageBuffer.Reader(data, 1024, 1024, new ContentCatalogData.Serializer().WithInternalIdResolvingDisabled());
-            var catalogData = reader.ReadObject<ContentCatalogData>(0, out _, false);
-
-            var modifiedEntries = CreateModifiedBinaryCatalogEntries(catalogData, internalId => ResolveDynamicCatalogInternalId(internalId, actualPath));
-
-            // Create new catalog with modified data
-            var newCatalog = new ContentCatalogData(catalogData.ProviderId)
-            {
-                BuildResultHash = catalogData.BuildResultHash,
-                InstanceProviderData = catalogData.InstanceProviderData,
-                SceneProviderData = catalogData.SceneProviderData,
-                ResourceProviderData = catalogData.ResourceProviderData
-            };
-            new ContentCatalogDataWrapper(newCatalog).SetData(modifiedEntries);
-
-            // Serialize and save
-            var wr = new BinaryStorageBuffer.Writer(0, new ContentCatalogData.Serializer());
-            wr.WriteObject(newCatalog, false);
-            File.WriteAllBytes(path, wr.SerializeToByteArray());
+            File.WriteAllBytes(path, RewriteBinaryCatalog(data, actualPath));
             try
             {
                 Debug.Log($"[Resource System] Load binary content catalog {path}");
@@ -566,27 +573,8 @@ namespace Ceres.Resource
 
         private static async Task ProcessBinaryCatalogAsync(string path, string actualPath)
         {
-            // Load the binary catalog
             var data = await File.ReadAllBytesAsync(path);
-            var reader = new BinaryStorageBuffer.Reader(data, 1024, 1024, new ContentCatalogData.Serializer().WithInternalIdResolvingDisabled());
-            var catalogData = reader.ReadObject<ContentCatalogData>(0, out _, false);
-
-            var modifiedEntries = CreateModifiedBinaryCatalogEntries(catalogData, internalId => ResolveDynamicCatalogInternalId(internalId, actualPath));
-
-            // Create new catalog with modified data
-            var newCatalog = new ContentCatalogData(catalogData.ProviderId)
-            {
-                BuildResultHash = catalogData.BuildResultHash,
-                InstanceProviderData = catalogData.InstanceProviderData,
-                SceneProviderData = catalogData.SceneProviderData,
-                ResourceProviderData = catalogData.ResourceProviderData
-            };
-            new ContentCatalogDataWrapper(newCatalog).SetData(modifiedEntries);
-
-            // Serialize and save
-            var wr = new BinaryStorageBuffer.Writer(0, new ContentCatalogData.Serializer());
-            wr.WriteObject(newCatalog, false);
-            await File.WriteAllBytesAsync(path, wr.SerializeToByteArray());
+            await File.WriteAllBytesAsync(path, RewriteBinaryCatalog(data, actualPath));
             try
             {
                 Debug.Log($"[Resource System] Load binary content catalog {path}");
@@ -779,29 +767,6 @@ namespace Ceres.Resource
             throw new InvalidOperationException($"Addressables failed to load content catalog '{path}'. Status: {handle.Status}. {handle.OperationException?.Message ?? "No operation exception was provided."}", handle.OperationException);
         }
 
-#if (UNITY_6000_0_OR_NEWER && !ENABLE_JSON_CATALOG)
-        private readonly struct ContentCatalogDataWrapper
-        {
-            private static readonly FieldInfo EntriesFieldInfo;
-
-            private readonly ContentCatalogData _catalog;
-            
-            static ContentCatalogDataWrapper()
-            {
-                EntriesFieldInfo = typeof(ContentCatalogData).GetField("m_Entries", BindingFlags.Instance | BindingFlags.NonPublic);
-            }
-
-            public ContentCatalogDataWrapper(ContentCatalogData catalogData)
-            {
-                _catalog = catalogData;
-            }
-
-            public void SetData(IList<ContentCatalogDataEntry> entries)
-            {
-                EntriesFieldInfo.SetValue(_catalog, entries);
-            }
-        }
-#endif
         #endregion Content Catalog
     }
 }

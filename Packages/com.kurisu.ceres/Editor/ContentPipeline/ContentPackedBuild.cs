@@ -84,6 +84,9 @@ namespace Ceres.ContentPipeline
                 editorVersion = previous.editorVersion,
                 remoteCatalogLoadPath = previous.remoteCatalogLoadPath,
                 cachedBundles = previous.cachedBundles,
+#if CERES_ADDRESSABLES_4_OR_NEWER && UNITY_6000_5_OR_NEWER
+                typeTreeHashes = previous.typeTreeHashes,
+#endif
                 cachedInfos = retained
             };
         }

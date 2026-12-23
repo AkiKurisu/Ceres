@@ -280,8 +280,13 @@ namespace Ceres.DataDriven.Editor
         [MenuItem("Assets/Create/Ceres/DataTable", false, 0)]
         private static void CreateDataTableAsset()
         {
-            ProjectWindowUtil.CreateAssetWithContent("New DataTable." + DataTableSource.Extension,
-                new DataTableSource(string.Empty, Array.Empty<DataTableSource.Row>()).Write());
+            var filename = "New DataTable." + DataTableSource.Extension;
+            var content = new DataTableSource(string.Empty, Array.Empty<DataTableSource.Row>()).Write();
+#if UNITY_6000_7_OR_NEWER
+            ProjectWindowUtil.CreateAssetWithTextContent(filename, content);
+#else
+            ProjectWindowUtil.CreateAssetWithContent(filename, content);
+#endif
         }
     }
 }

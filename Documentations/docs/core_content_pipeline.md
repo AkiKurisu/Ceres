@@ -40,15 +40,16 @@ Namespace: Ceres.ContentPipeline
 Platform:  Editor only
 ```
 
-The current transient backend explicitly supports Addressables `2.9.x`.
+The transient backend accepts Addressables `2.9.x` and `4.2.x`.
 It rejects other Addressables versions before building because the backend
 depends on internal group identity and transient settings behavior that must be
 validated for each Addressables release.
 
 The Addressables version declared by the Ceres package is the dependency floor
 for the runtime Resource APIs, not a compatibility promise for this Editor
-backend. A project using Content Pipeline must resolve Addressables `2.9.x`
-explicitly.
+backend. Select one of the supported versions explicitly. When moving from
+`2.9.x` to `4.2.x`, create a new baseline and deploy its catalog and bundles
+together. The older binary catalog cannot be loaded by Addressables `4.2.x`.
 
 The project's installed SBP version is recorded in every artifact manifest and
 must match when producing an update.

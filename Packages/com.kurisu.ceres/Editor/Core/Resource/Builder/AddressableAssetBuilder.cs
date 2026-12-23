@@ -14,6 +14,13 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.AddressableAssets.ResourceLocators;
 using UnityEngine.ResourceManagement.ResourceLocations;
 using UnityEngine.ResourceManagement.Util;
+#if CERES_ADDRESSABLES_4_OR_NEWER
+#if ENABLE_JSON_CATALOG
+using ContentCatalogData = UnityEngine.AddressableAssets.ResourceLocators.JsonContentCatalogData;
+#else
+using ContentCatalogData = UnityEngine.AddressableAssets.ResourceLocators.BinaryContentCatalogData;
+#endif
+#endif
 
 namespace Ceres.Resource.Editor
 {
@@ -54,9 +61,6 @@ namespace Ceres.Resource.Editor
 
     internal sealed class CeresAddressablesDiagnosticBuildScript : BuildScriptPackedMode
     {
-        private static readonly FieldInfo IncludeInBuildField = typeof(BundledAssetGroupSchema)
-            .GetField("m_IncludeInBuild", BindingFlags.Instance | BindingFlags.NonPublic);
-
         private Func<AddressableAssetGroup, bool> _assetGroupFilter;
 
         public static Exception LastException { get; private set; }
@@ -72,6 +76,37 @@ namespace Ceres.Resource.Editor
         {
             _assetGroupFilter = assetGroupFilter;
         }
+
+#if CERES_ADDRESSABLES_4_OR_NEWER
+        protected override string ProcessAllGroups(AddressableAssetsBuildContext aaContext)
+        {
+            if (_assetGroupFilter == null) return base.ProcessAllGroups(aaContext);
+
+            // Setting IncludeInBuild through the property would dirty the group asset.
+            var field = typeof(AddressableAssetGroup)
+                .GetField("m_IncludeInBuild", BindingFlags.Instance | BindingFlags.NonPublic);
+            var changed = new List<(AddressableAssetGroup Group, bool Included)>();
+            try
+            {
+                foreach (var group in aaContext.Settings.groups)
+                {
+                    if (!group || !group.HasSchema<BundledAssetGroupSchema>()) continue;
+                    bool include = _assetGroupFilter(group);
+                    if (include == group.IncludeInBuild) continue;
+                    changed.Add((group, group.IncludeInBuild));
+                    field.SetValue(group, include);
+                }
+                return base.ProcessAllGroups(aaContext);
+            }
+            finally
+            {
+                foreach (var (group, included) in changed)
+                    field.SetValue(group, included);
+            }
+        }
+#else
+        private static readonly FieldInfo IncludeInBuildField = typeof(BundledAssetGroupSchema)
+            .GetField("m_IncludeInBuild", BindingFlags.Instance | BindingFlags.NonPublic);
 
         protected override string ProcessBundledAssetSchema(BundledAssetGroupSchema schema,
             AddressableAssetGroup assetGroup, AddressableAssetsBuildContext aaContext)
@@ -108,6 +143,7 @@ namespace Ceres.Resource.Editor
                 IncludeInBuildField.SetValue(schema, false);
             }
         }
+#endif
 
         protected override TResult BuildDataImplementation<TResult>(AddressablesDataBuilderInput builderInput)
         {
@@ -215,17 +251,8 @@ namespace Ceres.Resource.Editor
                 ));
             }
 
-            var newCatalog = new ContentCatalogData(modifiedEntries, catalogData.ProviderId)
-            {
-                BuildResultHash = catalogData.BuildResultHash,
-                InstanceProviderData = catalogData.InstanceProviderData,
-                SceneProviderData = catalogData.SceneProviderData,
-                ResourceProviderData = catalogData.ResourceProviderData
-            };
-            newCatalog.SetData(modifiedEntries);
-
-            byte[] modifiedData = newCatalog.SerializeToByteArray();
-            File.WriteAllBytes(catalogPath, modifiedData);
+            catalogData.SetData(modifiedEntries);
+            File.WriteAllBytes(catalogPath, catalogData.SerializeToByteArray());
         }
 
         private readonly struct CatalogLocationKey : IEquatable<CatalogLocationKey>

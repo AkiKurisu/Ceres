@@ -6,6 +6,10 @@ namespace Ceres
 {
     internal static class InternalExtensions
     {
+#if !UNITY_6000_3_OR_NEWER
+        public static int GetEntityId(this UnityEngine.Object obj) => obj.GetInstanceID();
+#endif
+
         public static MethodInfo GetStaticMethodWithNoParametersInBase(this Type type, string methodName)
         {
             MethodInfo[] methods = type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
