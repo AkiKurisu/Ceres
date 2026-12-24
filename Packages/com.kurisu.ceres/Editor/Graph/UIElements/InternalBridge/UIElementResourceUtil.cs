@@ -9,7 +9,7 @@ namespace UnityEditor.UIElements
     {
         public static UObject LoadResource(string pathName, Type type)
         {
-            return StyleSheetResourceUtil.LoadResource(pathName, type, GUIUtility.pixelsPerPoint);
+            return StyleSheetResourceUtil.LoadResource(pathName, type, EditorGUIUtility.pixelsPerPoint);
         }
         
         public static TObject LoadResource<TObject>(string pathName) where TObject: UObject

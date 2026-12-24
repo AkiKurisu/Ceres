@@ -8,6 +8,13 @@ using UnityEngine;
 using UnityEngine.AddressableAssets.ResourceLocators;
 using UnityEngine.ResourceManagement.ResourceLocations;
 using UnityEngine.ResourceManagement.Util;
+#if CERES_ADDRESSABLES_4_OR_NEWER
+#if ENABLE_JSON_CATALOG
+using ContentCatalogData = UnityEngine.AddressableAssets.ResourceLocators.JsonContentCatalogData;
+#else
+using ContentCatalogData = UnityEngine.AddressableAssets.ResourceLocators.BinaryContentCatalogData;
+#endif
+#endif
 
 namespace Ceres.ContentPipeline
 {
@@ -575,17 +582,10 @@ namespace Ceres.ContentPipeline
                     location.Data));
             }
 
-            var rewritten = new ContentCatalogData(entries, catalogData.ProviderId)
-            {
-                BuildResultHash = catalogData.BuildResultHash,
-                InstanceProviderData = catalogData.InstanceProviderData,
-                SceneProviderData = catalogData.SceneProviderData,
-                ResourceProviderData = catalogData.ResourceProviderData
-            };
-            rewritten.SetData(entries);
+            catalogData.SetData(entries);
             ContentPipelineFileSystem.WriteAllBytes(
                 catalogPath,
-                rewritten.SerializeToByteArray());
+                catalogData.SerializeToByteArray());
             return referenced.OrderBy(value => value, StringComparer.Ordinal).ToArray();
         }
 #else

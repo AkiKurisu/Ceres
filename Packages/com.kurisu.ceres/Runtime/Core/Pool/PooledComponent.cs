@@ -54,8 +54,7 @@ namespace Ceres.Pool
         
         public static PoolKey GetPooledKey(GameObject prefab)
         {
-            // append instance id since prefabs may have same name
-            return new PoolKey(Prefix, prefab.GetInstanceID());
+            return new PoolKey(Prefix, prefab.GetEntityId());
         }
         
         /// <summary>

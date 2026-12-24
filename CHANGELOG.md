@@ -5,6 +5,20 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Added Unity 6.7 and Addressables 4.2 support. Rebuild existing binary catalogs when upgrading from Addressables 2.9.
+
+### Changed
+
+- On Unity 6.3 and later, `PoolKey(string, EntityId)` replaces `PoolKey(string, int)`. Use `GetEntityId()` for object keys and recompile dependent assemblies.
+
+### Fixed
+
+- Scheduled audio clips can now be found and stopped by clip, even when several clips share a name.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

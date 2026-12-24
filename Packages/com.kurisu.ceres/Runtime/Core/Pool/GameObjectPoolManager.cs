@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+#if !UNITY_6000_3_OR_NEWER
+using EntityId = System.Int32;
+#endif
 
 namespace Ceres.Pool
 {
@@ -19,50 +22,36 @@ namespace Ceres.Pool
         
         private readonly string _subKey;
         
-        private readonly int _id;
+        private readonly EntityId _id;
         
         public PoolKey(string key)
         {
             _key = key;
             _subKey = null;
-            _id = 0;
+            _id = default;
         }
         
         public PoolKey(string key, string subKey)
         {
             _key = key;
             _subKey = subKey;
-            _id = 0;
+            _id = default;
         }
         
-        public PoolKey(string key, int id)
+        public PoolKey(string key, EntityId id)
         {
             _key = key;
             _subKey = null;
             _id = id;
         }
         
-        public bool IsNull()
-        {
-            if (string.IsNullOrEmpty(_key)) return true;
-            bool isNull = true;
-            isNull &= !string.IsNullOrEmpty(_subKey);
-            isNull &= _id != 0;
-            return isNull;
-        }
+        public bool IsNull() => string.IsNullOrEmpty(_key);
         
         public override string ToString()
         {
             if (IsNull()) return string.Empty;
-            if (string.IsNullOrEmpty(_subKey))
-            {
-                if (_id != 0)
-                    return $"{_key} {_id}";
-                return _key;
-            }
-            if (_id != 0)
-                return $"{_key} {_subKey} {_id}";
-            return $"{_key} {_subKey}";
+            if (_id != default) return $"{_key} {_id}";
+            return string.IsNullOrEmpty(_subKey) ? _key : $"{_key} {_subKey}";
         }
         
         public class Comparer : IEqualityComparer<PoolKey>

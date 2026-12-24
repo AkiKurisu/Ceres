@@ -134,13 +134,13 @@ namespace Ceres.Editor.Flow.CodeGen
 
         internal static IEnumerable<IFlowGeneratedRuntimeContainer> FindSelectedManualGeneratedRuntimeContainers()
         {
-            var visited = new HashSet<int>();
+            var visited = new HashSet<UObject>();
             foreach (var selected in Selection.objects)
             {
                 foreach (var container in EnumerateGeneratedRuntimeContainers(selected))
                 {
-                    if (container.Object is FlowGraphScriptableObjectBase) continue;
-                    if (container.Object == null || !visited.Add(container.Object.GetInstanceID())) continue;
+                    var target = container.Object;
+                    if (!target || target is FlowGraphScriptableObjectBase || !visited.Add(target)) continue;
                     yield return container;
                 }
             }

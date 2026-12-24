@@ -23,7 +23,11 @@ namespace Ceres.ContentPipeline
     public sealed class AddressablesContentBuildBackend
     {
         private const string ManifestFileName = "artifact-manifest.json";
+#if CERES_ADDRESSABLES_4_OR_NEWER
+        private const string SupportedAddressablesVersionPrefix = "4.2.";
+#else
         private const string SupportedAddressablesVersionPrefix = "2.9.";
+#endif
         private const string BackendIdentity = "ceres-addressables-backend-v1";
         private static readonly object BuildGate = new();
 
@@ -292,6 +296,9 @@ namespace Ceres.ContentPipeline
             settings.hideFlags = HideFlags.HideAndDontSave;
             settings.OverridePlayerVersion = request.PlayerVersion;
             settings.BuildRemoteCatalog = true;
+#if CERES_ADDRESSABLES_4_OR_NEWER && ENABLE_JSON_CATALOG
+            settings.CatalogProviderType = typeof(UnityEngine.AddressableAssets.ResourceProviders.JsonCatalogProvider);
+#endif
             settings.ContentStateBuildPath = session.StateRoot;
             settings.InternalBundleIdMode = BundledAssetGroupSchema.BundleInternalIdMode.GroupGuid;
             settings.BuiltInBundleNaming = BuiltInBundleNaming.Custom;

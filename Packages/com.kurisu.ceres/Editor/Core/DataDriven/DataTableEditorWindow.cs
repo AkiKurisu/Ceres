@@ -242,11 +242,13 @@ namespace Ceres.DataDriven.Editor
         
 #pragma warning disable IDE0051
         [OnOpenAsset]
+#if UNITY_6000_3_OR_NEWER
+        private static bool OnOpenAsset(EntityId entityId, int _)
+        {
+            var asset = EditorUtility.EntityIdToObject(entityId);
+#else
         private static bool OnOpenAsset(int instanceId, int _)
         {
-#if UNITY_6000_3_OR_NEWER
-            var asset = EditorUtility.EntityIdToObject(instanceId);
-#else
             var asset = EditorUtility.InstanceIDToObject(instanceId);
 #endif
             if (asset is DataTable dataTable && AssetDatabase.GetAssetPath(dataTable).EndsWith("." + DataTableSource.Extension, StringComparison.OrdinalIgnoreCase))

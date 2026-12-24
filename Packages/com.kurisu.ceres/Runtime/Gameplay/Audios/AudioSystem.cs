@@ -11,6 +11,9 @@ using Ceres.Pool;
 using Ceres.Resource;
 using Ceres.Schedulers;
 using UnityEngine.Scripting;
+#if !UNITY_6000_3_OR_NEWER
+using EntityId = System.Int32;
+#endif
 
 namespace Ceres.Gameplay.Audios
 {
@@ -170,9 +173,9 @@ namespace Ceres.Gameplay.Audios
         {
             private readonly string _address;
 
-            private readonly int _instanceId;
+            private readonly EntityId _instanceId;
 
-            public AudioKey(int instanceId)
+            public AudioKey(EntityId instanceId)
             {
                 _instanceId = instanceId;
                 _address = null;
@@ -180,7 +183,7 @@ namespace Ceres.Gameplay.Audios
             
             public AudioKey(string address)
             {
-                _instanceId = 0;
+                _instanceId = default;
                 _address = address;
             }
 
@@ -245,7 +248,7 @@ namespace Ceres.Gameplay.Audios
         /// <param name="audioClip"></param>
         public static void StopAudio(AudioClip audioClip)
         {
-            var key = new AudioKey(audioClip.GetInstanceID());
+            var key = new AudioKey(audioClip.GetEntityId());
             if (!AudioCache.TryGetValue(key, out var latestHandle)) return;
             latestHandle?.Dispose();
             AudioCache.Remove(key);
@@ -270,7 +273,7 @@ namespace Ceres.Gameplay.Audios
         /// <param name="audioClip"></param>
         public static AudioSourceHandle FindAudio(AudioClip audioClip)
         {
-            var key = new AudioKey(audioClip.GetInstanceID());
+            var key = new AudioKey(audioClip.GetEntityId());
             var source = AudioCache.GetValueOrDefault(key);
             return source?.AudioHandle ?? default;
         }
@@ -309,7 +312,7 @@ namespace Ceres.Gameplay.Audios
         /// <param name="minDistance"></param>
         public static AudioSourceHandle PlayClipAtPoint(AudioClip audioClip, Vector3 position, float volume = 1f, float spatialBlend = 1f, float minDistance = 10f)
         {
-            var audioObject = PooledAudioSource.Get(new AudioKey(audioClip.GetInstanceID()), GetRoot(), volume, spatialBlend, minDistance);
+            var audioObject = PooledAudioSource.Get(new AudioKey(audioClip.GetEntityId()), GetRoot(), volume, spatialBlend, minDistance);
             return PlayClipAtPoint(audioClip, audioObject, position);
         }
         
@@ -354,7 +357,7 @@ namespace Ceres.Gameplay.Audios
         /// <param name="minDistance"></param>
         public static AudioSourceHandle PlayLoopClipAtPoint(AudioClip audioClip, Vector3 position, float volume = 1f, float spatialBlend = 1f, float minDistance = 10f)
         {
-            var audioObject = PooledAudioSource.Get(new AudioKey(audioClip.GetInstanceID()), GetRoot(), volume, spatialBlend, minDistance);
+            var audioObject = PooledAudioSource.Get(new AudioKey(audioClip.GetEntityId()), GetRoot(), volume, spatialBlend, minDistance);
             return PlayLoopClipAtPoint(audioClip, audioObject, position);
         }
         
@@ -403,7 +406,7 @@ namespace Ceres.Gameplay.Audios
         public static AudioSourceHandle ScheduleClipAtPoint(AudioClip audioClip, Vector3 position, float scheduleTime, float volume = 1f, 
             float spatialBlend = 1f, float minDistance = 10f)
         {
-            var audioObject = PooledAudioSource.Get(new AudioKey(audioClip.name), GetRoot(), volume, spatialBlend, minDistance);
+            var audioObject = PooledAudioSource.Get(new AudioKey(audioClip.GetEntityId()), GetRoot(), volume, spatialBlend, minDistance);
             return ScheduleClipAtPoint(audioClip, audioObject, position, scheduleTime);
         }
         
