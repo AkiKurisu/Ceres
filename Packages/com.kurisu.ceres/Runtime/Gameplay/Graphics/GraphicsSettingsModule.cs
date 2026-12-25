@@ -43,7 +43,7 @@ namespace Ceres.Gameplay.Graphics
             foreach (var property in typeof(GraphicsConfig).GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
                 var binding = property.GetCustomAttribute<BindConfigVariableAttribute>();
-                if (binding == null || property.PropertyType != typeof(ReactiveProperty<bool>)) continue;
+                if (binding == null) continue;
                 if (!registry.TryGetVariable(binding.Name, out var variable))
                 {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -53,8 +53,15 @@ namespace Ceres.Gameplay.Graphics
                 }
 
                 _forwardedVariables.Add((variable, variable.GetValue()));
-                var source = (ReactiveProperty<bool>)property.GetValue(config);
-                source.Subscribe(value => variable.SetValue(value, false));
+                switch (property.GetValue(config))
+                {
+                    case ReactiveProperty<bool> source:
+                        source.Subscribe(value => variable.SetValue(value, false));
+                        break;
+                    case ReactiveProperty<int> source:
+                        source.Subscribe(value => variable.SetValue(value, false));
+                        break;
+                }
             }
         }
 

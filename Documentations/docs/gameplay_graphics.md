@@ -72,7 +72,7 @@ Look Dev is an Editor preference. Leaving the mode or pressing refresh reapplies
 
 ## Optional IllusionRP integration
 
-Pipeline-specific toggles in `GraphicsConfig` (convolution bloom, contact shadows, soft shadows, SSAO, SSR, SSGI, ray traced GI, volumetric fog, area lights, DLSS Neural Rendering) carry `[BindConfigVariable("r.xxx")]`. `GraphicsSettingsModule` forwards their values by name through `ConfigVariableRegistry`, so Ceres never references the render pipeline assembly; a pipeline that registers matching config variables (IllusionRP does through `IllusionRuntimeRenderingConfig`) receives the switches, otherwise the binding is skipped. Screenshot capture reaches the pipeline through `Ceres.Capture.RenderPipelineCaptureHooks`, which IllusionRP registers when installed.
+Pipeline-specific settings in `GraphicsConfig` (convolution bloom, contact shadows, soft shadows, SSAO, SSR, SSGI, ray traced GI, volumetric fog, area lights, DLSS Super Resolution and its quality mode, DLSS Neural Rendering) carry `[BindConfigVariable("r.xxx")]`. `GraphicsSettingsModule` forwards their values by name through `ConfigVariableRegistry`, so Ceres never references the render pipeline assembly; a pipeline that registers matching config variables (IllusionRP does through `IllusionRuntimeRenderingConfig`) receives the values, otherwise the binding is skipped. Screenshot capture reaches the pipeline through `Ceres.Capture.RenderPipelineCaptureHooks`, which IllusionRP registers when installed.
 
 These properties are part of `GraphicsConfig` on every pipeline. Projects using standard URP should treat them as inactive configuration fields.
 
