@@ -28,7 +28,7 @@ namespace Ceres.Resource
 #if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_OR_NEWER && !ENABLE_JSON_CATALOG
         private const string LocatorPrefix = "content-directory/";
 
-        private static readonly Dictionary<string, (ContentDirectoryHandle Handle, string ManifestHash)> Mounts = new();
+        private static readonly Dictionary<string, (ContentDirectoryHandle Handle, string BuildId)> Mounts = new();
 
         public static void Load(string versionPath)
         {
@@ -87,7 +87,7 @@ namespace Ceres.Resource
                 .Replace('\\', '/');
             if (Mounts.TryGetValue(directory, out var mount) && mount.Handle.IsValid)
             {
-                if (mount.ManifestHash != version.buildManifestHash)
+                if (mount.BuildId != version.buildId)
                     throw new InvalidOperationException(
                         $"Another version of this content is already in use. Restart to change it: {directory}");
             }
@@ -108,7 +108,7 @@ namespace Ceres.Resource
 
             var property = ContentDirectoryVersion.GetLoadPathProperty(version.directoryId);
             AddressablesRuntimeProperties.SetPropertyValue(property, directory);
-            Mounts[directory] = (ContentDirectoryMountManager.EnsureMounted("{" + property + "}"), version.buildManifestHash);
+            Mounts[directory] = (ContentDirectoryMountManager.EnsureMounted("{" + property + "}"), version.buildId);
             return version.buildManifestHash;
         }
 
