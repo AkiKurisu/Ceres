@@ -5,19 +5,29 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-26
 
 ### Added
 
 - Added Unity 6.7 and Addressables 4.2 support. Rebuild existing binary catalogs when upgrading from Addressables 2.9.
+- Added a content directory build backend for Unity 6.6 and later with Addressables 4.2. `ResourceSystem.LoadCatalog` and `LoadCatalogAsync` also load its output. Its builds cannot be mixed with asset bundle builds, so use a separate channel.
+- Added `ResourceSystem.CatalogExists` to check whether a path contains content to load.
+- Added DLSS Super Resolution and quality mode settings to the graphics config.
+- The DataTable Editor window can accept dropped assets through `DataTableEditor.OnDropObjects`.
 
 ### Changed
 
 - On Unity 6.3 and later, `PoolKey(string, EntityId)` replaces `PoolKey(string, int)`. Use `GetEntityId()` for object keys and recompile dependent assemblies.
+- `GetCurrentBaselineManifestPath` and `GetCurrentContentManifestPath` moved from `AddressablesContentBuildBackend` to `ContentBuildStore`.
+- `SettingsWindowView.SetSafeArea` now also takes the panel size.
+- Inline Row ReadOnly now locks the whole Data Table in the Inspector. Edit it in the DataTable Editor window.
 
 ### Fixed
 
 - Scheduled audio clips can now be found and stopped by clip, even when several clips share a name.
+- Incremental content builds no longer fail after a scope is removed.
+- The settings window keeps its content inside the safe area when the UI scale changes.
+- Resource handles left over from Play Mode are no longer treated as valid in Edit Mode.
 
 ## [1.2.0] - 2026-12-13
 
