@@ -381,7 +381,7 @@ with:
 
 ```csharp
 string baselineManifest =
-    AddressablesContentBuildBackend.GetCurrentBaselineManifestPath(
+    ContentBuildStore.GetCurrentBaselineManifestPath(
         "Export/Content",
         "development",
         EditorUserBuildSettings.activeBuildTarget);
@@ -389,7 +389,7 @@ string baselineManifest =
 // Returns the latest successful content Manifest compatible with the current
 // Baseline, or the Baseline Manifest when no Incremental exists.
 string previousManifest =
-    AddressablesContentBuildBackend.GetCurrentContentManifestPath(
+    ContentBuildStore.GetCurrentContentManifestPath(
         "Export/Content",
         "development",
         EditorUserBuildSettings.activeBuildTarget);
@@ -488,6 +488,59 @@ updates `latest-update-candidate.json` without replacing the baseline pointer.
       remote/
       metadata/
 ```
+
+## Building a Content Directory
+
+On Unity 6.6 or later with Addressables 4.2, `ContentDirectoryBuildBackend`
+builds the same graph as a Unity content directory instead of asset bundles. Use
+it with the same `ContentPipelineBuildRequest`:
+
+```csharp
+IContentBuildBackend backend = new ContentDirectoryBuildBackend();
+ContentPipelineBuildResult result = backend.Build(request);
+```
+
+Unity decides how dependencies are stored, so `Packing`, `RemoteLoadPath` and
+`DevelopmentBuild` are ignored. `TargetArchiveSizeBytes` limits how much content
+goes into one archive file. The build target must be the active one, every
+explicit asset must be Remote, and sprite atlases are not supported as explicit
+entries. `AssetBuildDependencyHashes` only makes this backend process shaders
+again and has no effect on the cached output of other asset types. Baselines and
+updates of the two backends cannot be mixed, so use a separate channel for each.
+
+```text
+<OutputRoot>/<channel>/<BuildTarget>/
+  directories/
+    <directory-id>/        content0.archive, content1.archive, ...
+  baselines/<build-id>/    content-version.json, catalog.bin
+  updates/<build-id>/      content-version.json, catalog.bin
+```
+
+A baseline and its updates share one directory. Each update adds archives with
+only the files that are new, so a player who already has the previous version
+downloads the new archives and the new `content-version.json` and `catalog.bin`.
+
+Pass the folder with `content-version.json` to the usual runtime call. Addresses,
+labels, sub-assets and scenes work as with asset bundles:
+
+```csharp
+bool loaded = await ResourceSystem.LoadCatalogAsync(versionFolder);
+```
+
+`ResourceSystem.CatalogExists(versionFolder)` tells you whether there is content to
+load, for both content directories and asset bundle catalogs.
+
+`content-version.json` finds the archives through its `directory` field, which is
+relative to the file. Change it when you install the archives somewhere else, and
+leave the rest of the file as it is. The folder with the archives must be writable
+when you switch versions, and a version cannot be switched after it is loaded.
+Load mods or other extra content before your main content: when several
+directories contain the same asset, the last one loaded supplies it.
+
+`DynamicContentReleaseBuilder` only handles asset bundle output. Storage
+maintenance handles both: it removes a content directory when no kept version uses
+it. Unity keeps the archives open while a version is loaded, so clean up after
+leaving Play Mode.
 
 ## Creating a Content Release
 

@@ -471,12 +471,35 @@ namespace Ceres.Resource
         }
         
         /// <summary>
+        /// Whether <see cref="LoadCatalog"/> finds content at the path. Does not check the content itself.
+        /// </summary>
+        /// <param name="path">Can be folder path or catalog path</param>
+        public static bool CatalogExists(string path)
+        {
+            return ContentDirectoryCatalog.TryFindVersion(path, out _) || TryFindCatalogPath(path, out _);
+        }
+
+        /// <summary>
         /// Load Addressables content catalog from path.
         /// </summary>
         /// <param name="path">Can be folder path or catalog path</param>
         /// <returns></returns>
         public static bool LoadCatalog(string path)
         {
+            if (ContentDirectoryCatalog.TryFindVersion(path, out var versionPath))
+            {
+                try
+                {
+                    ContentDirectoryCatalog.Load(versionPath);
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[Resource System] Failed to load content directory {versionPath}: {e.Message}");
+                    return false;
+                }
+            }
+
             if (!TryFindCatalogPath(path, out var catalogPath))
             {
                 Debug.LogError($"[Resource System] No catalog file found in {path}");
@@ -509,6 +532,20 @@ namespace Ceres.Resource
         /// <returns></returns>
         public static async UniTask<bool> LoadCatalogAsync(string path)
         {
+            if (ContentDirectoryCatalog.TryFindVersion(path, out var versionPath))
+            {
+                try
+                {
+                    await ContentDirectoryCatalog.LoadAsync(versionPath);
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[Resource System] Failed to load content directory {versionPath}: {e.Message}");
+                    return false;
+                }
+            }
+
             if (!TryFindCatalogPath(path, out var catalogPath))
             {
                 Debug.LogError($"[Resource System] No catalog file found in {path}");
