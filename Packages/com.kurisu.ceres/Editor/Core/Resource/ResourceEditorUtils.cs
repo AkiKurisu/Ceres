@@ -270,5 +270,45 @@ namespace Ceres.Resource.Editor
                 }
             }
         }
+
+        // Content directories cannot mount in Edit Mode. Point Addressables at the settings GUID outside Play Mode
+        // so ExitingEditMode still picks the active Play Mode builder.
+        [InitializeOnLoadMethod]
+        private static void EnsureEditModeRuntimeDataPath()
+        {
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                UseAssetDatabaseInEditMode();
+            }
+        }
+
+        private static void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredEditMode)
+            {
+                UseAssetDatabaseInEditMode();
+            }
+        }
+
+        private static void UseAssetDatabaseInEditMode()
+        {
+            var guid = AssetDatabase.AssetPathToGUID(AddressableAssetSettingsDefaultObject.DefaultAssetPath);
+            if (string.IsNullOrEmpty(guid) && AddressableAssetSettingsDefaultObject.SettingsExists)
+            {
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(
+                    AddressableAssetSettingsDefaultObject.Settings,
+                    out guid,
+                    out long _);
+            }
+
+            if (!string.IsNullOrEmpty(guid))
+            {
+                SessionState.SetString(
+                    UnityEngine.AddressableAssets.Addressables.kAddressablesRuntimeDataPath,
+                    $"GUID:{guid}");
+            }
+        }
     }
 }

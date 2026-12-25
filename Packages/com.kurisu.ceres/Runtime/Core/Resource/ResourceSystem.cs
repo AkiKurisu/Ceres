@@ -104,6 +104,31 @@ namespace Ceres.Resource
             public ResourceHandle ResourceHandle;
         }
 
+#if UNITY_EDITOR
+        // Match Addressables.PlayModeStateChangedCleanup, which disposes its instance on EnteredEditMode.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void RegisterEditorCleanup()
+        {
+            ResetTrackingState();
+            UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+        }
+
+        private static void OnPlayModeStateChanged(UnityEditor.PlayModeStateChange state)
+        {
+            if (state != UnityEditor.PlayModeStateChange.EnteredEditMode) return;
+            UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            ResetTrackingState();
+        }
+
+        private static void ResetTrackingState()
+        {
+            Operations.Clear();
+            InstanceIDMap.Clear();
+            if (++_version == 0) _version = 1;
+        }
+#endif
+
         #region Asset Load
         /// <summary>
         /// Ensure resource location exists. Throws <see cref="InvalidResourceRequestException"/> if not found.
@@ -356,7 +381,9 @@ namespace Ceres.Resource
 
         private static bool IsValid(uint version, int index)
         {
-            return Operations.IsAllocated(index) && Operations[index].ResourceHandle.Version == version;
+            if (!Operations.IsAllocated(index)) return false;
+            var entry = Operations[index];
+            return entry.ResourceHandle.Version == version && entry.AsyncOperationHandle.IsValid();
         }
         #endregion Integration
 
