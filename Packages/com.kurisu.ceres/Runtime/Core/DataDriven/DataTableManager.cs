@@ -14,6 +14,7 @@ namespace Ceres.DataDriven
         private static readonly Dictionary<Type, DataTableManager> DataTableManagers = new();
         private static readonly HashSet<Type> InitializedManagerTypes = new();
         private static UniTaskCompletionSource _initializationCompletion;
+        private static bool _initializationCompletionObserved;
         private static int _initializationGeneration;
         
         public static void Initialize()
@@ -35,6 +36,7 @@ namespace Ceres.DataDriven
 
                 completion = new UniTaskCompletionSource();
                 _initializationCompletion = completion;
+                _initializationCompletionObserved = false;
                 generation = _initializationGeneration;
             }
 
@@ -70,10 +72,14 @@ namespace Ceres.DataDriven
                 pending = GetPendingManagers(managerTypes);
                 if (pending.Length == 0) return UniTask.CompletedTask;
                 if (_initializationCompletion != null)
+                {
+                    _initializationCompletionObserved = true;
                     return AwaitInitializationAndRescan(_initializationCompletion.Task);
+                }
 
                 completion = new UniTaskCompletionSource();
                 _initializationCompletion = completion;
+                _initializationCompletionObserved = true;
                 generation = _initializationGeneration;
             }
 
@@ -164,7 +170,10 @@ namespace Ceres.DataDriven
                 current = generation == _initializationGeneration &&
                           ReferenceEquals(_initializationCompletion, completion);
                 if (current)
+                {
                     _initializationCompletion = null;
+                    _initializationCompletionObserved = false;
+                }
             }
 
             if (current)
@@ -179,18 +188,28 @@ namespace Ceres.DataDriven
             Exception exception)
         {
             bool current;
+            bool observed = false;
             lock (InitializationGate)
             {
                 current = generation == _initializationGeneration &&
                           ReferenceEquals(_initializationCompletion, completion);
                 if (current)
+                {
+                    observed = _initializationCompletionObserved;
                     _initializationCompletion = null;
+                    _initializationCompletionObserved = false;
+                }
             }
 
             if (current)
-                completion.TrySetException(exception);
+            {
+                if (observed)
+                    completion.TrySetException(exception);
+            }
             else
+            {
                 completion.TrySetCanceled();
+            }
         }
 
         protected readonly Dictionary<string, DataTable> DataTables = new();
@@ -221,6 +240,7 @@ namespace Ceres.DataDriven
                 _initializationGeneration++;
                 completion = _initializationCompletion;
                 _initializationCompletion = null;
+                _initializationCompletionObserved = false;
                 InitializedManagerTypes.Clear();
                 DataTableManagers.Clear();
             }

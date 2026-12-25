@@ -129,6 +129,7 @@ namespace Ceres.ContentPipeline
         public const string BuildIdentity = "artifact-manifest-v1";
 
         public int schemaVersion = CurrentSchemaVersion;
+        public string backend = ContentBuildBackendIds.AssetBundle;
         public string buildKind;
         public string buildId;
         public string baselineId;
@@ -224,19 +225,22 @@ namespace Ceres.ContentPipeline
             }
             Require(unityVersion, nameof(unityVersion), path);
             Require(addressablesVersion, nameof(addressablesVersion), path);
-            Require(scriptableBuildPipelineVersion, nameof(scriptableBuildPipelineVersion), path);
-            Require(remoteLoadPath, nameof(remoteLoadPath), path);
-            Require(contentStateRelativePath, nameof(contentStateRelativePath), path);
             RequireArray(scopes, nameof(scopes), path);
             RequireArray(assets, nameof(assets), path);
             RequireArray(artifacts, nameof(artifacts), path);
             RequireArray(impactedScopeIds, nameof(impactedScopeIds), path);
             RequireArray(partitions, nameof(partitions), path);
 
-            ValidatePacking(path);
             ValidateScopes(path);
             ValidateAssets(path);
             ValidateArtifacts(path);
+            if (backend == ContentBuildBackendIds.ContentDirectory) return;
+            if (backend != ContentBuildBackendIds.AssetBundle)
+                throw new InvalidDataException($"Unknown content build backend '{backend}': {path}");
+            Require(scriptableBuildPipelineVersion, nameof(scriptableBuildPipelineVersion), path);
+            Require(remoteLoadPath, nameof(remoteLoadPath), path);
+            Require(contentStateRelativePath, nameof(contentStateRelativePath), path);
+            ValidatePacking(path);
             ValidatePartitions(path);
             ValidateStatistics(path);
         }
@@ -634,7 +638,15 @@ namespace Ceres.ContentPipeline
 
         public string PreviousManifestPath { get; set; }
 
+        /// <summary>
+        /// Bundle packing. Only the AssetBundle backend uses it.
+        /// </summary>
         public ContentBundlePackingOptions Packing { get; set; } = new();
+
+        /// <summary>
+        /// Uncompressed content per archive. Only the content directory backend uses it.
+        /// </summary>
+        public long TargetArchiveSizeBytes { get; set; } = 512L * 1024L * 1024L;
     }
 
     public sealed class ContentPipelineBuildResult

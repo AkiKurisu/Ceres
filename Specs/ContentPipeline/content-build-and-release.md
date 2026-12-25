@@ -4,7 +4,7 @@
 |---|---|
 | Version | 1.1.2 |
 | Status | Living |
-| Date | 2026-10-18 |
+| Date | 2026-12-25 |
 
 This specification owns the content build and release lifecycle contract.
 For setup, public APIs and examples, use the
@@ -13,7 +13,7 @@ For setup, public APIs and examples, use the
 ## Responsibility and Flow
 
 Content Pipeline is an Editor-only boundary between a project's source model
-and Unity's Addressables/SBP build machinery. The project owns source discovery,
+and Unity's content build machinery. The project owns source discovery,
 generated metadata, inclusion policy, workflow UI, Player integration and
 publication. Ceres owns dependency planning, build artifacts, release indexing
 and the Editor content mount. It does not depend on a downstream product's
@@ -26,6 +26,26 @@ alive until every build or packaging step that refers to them has finished.
 
 Persistent Addressable groups are not the source of truth. A build's temporary
 Addressables model must not populate or replace the project's maintained groups.
+
+## Build Backends
+
+A backend turns the validated graph into runtime content. The project chooses one
+per build, and every backend shares the same graph, change detection, build locks,
+version pointers and failure rules. A version records its backend, and an update
+only extends a baseline of the same backend.
+
+The asset bundle backend plans bundles from the graph. Packing, partition
+assignments and release indexing belong to it.
+
+The content directory backend gives Unity only the explicit entries. Unity then
+owns dependencies, deduplication and incremental work, and names every output file
+by its content, so there is no bundle plan. All content of one build is remote
+content. An explicit local entry is an error, because content that ships inside
+the Player needs its own directory.
+
+Both backends expose the same addresses, labels and sub-asset access, so project
+code does not depend on the backend. Content from both can be loaded in the same
+session.
 
 ## Identity, Ownership and Delivery
 
@@ -69,8 +89,38 @@ Cache reuse must account for dependents and assets sharing old or current bundle
 including implicit copies. Addressables must not revert a newly written bundle
 merely because Unity's asset hashes are unchanged. Repeated updates with the same
 non-baseline input remain valid; returning all relevant inputs to baseline values
-may reuse baseline output. Baseline content-state files remain immutable, and
+may reuse baseline output. Unity's content directory cache does not know these
+opaque inputs, so that backend adds them to the identity of processed shaders. A
+change processes shaders again and leaves other cached content alone, and inputs
+seen before reuse their results. Baseline content-state files remain immutable, and
 build-owned temporary resources are released and borrowed state is restored on every exit.
+
+## Content Directory Versions
+
+A baseline and its updates share one directory. The baseline stores all of its
+files in archives. An update only adds archives with the files the directory does
+not hold yet, and never changes or removes an archive that a version uses. A
+client that has an earlier version therefore downloads only the archives it lacks.
+An update keeps the player version of its baseline. A baseline for another player
+version is a new version even when its content is unchanged, and then shares the
+existing directory. A baseline does not share a directory that already holds the
+archives of updates, because its own updates would replace them under the same
+names.
+
+A version names its archives, its catalog and the build that the catalog belongs
+to. This record is the only pointer to the version. The catalog addresses content
+by position within that build, so a mismatched pair must be rejected. The archives
+of a version are complete before the version becomes visible, and a failed update
+cannot change what an earlier version loads.
+
+Loading checks that every archive is present and complete, mounts the directory
+and registers the catalog. It does not rewrite the catalog or the archives, so an
+installation can be moved as a whole. A mounted directory stays on its version for
+the session, and selecting another version requires a restart. When several mounted
+directories contain the same asset, the one mounted last supplies it to direct
+loads, while dependencies come from the directory that refers to them. The project
+therefore mounts its main content last, and registering a catalog first mounts the
+content that the Player contains.
 
 ## Artifacts, Releases and Storage
 
@@ -93,7 +143,9 @@ builds do not overlap other Unity build workflows in the same Editor process.
 Storage cleanup preserves current content and all artifacts retained by active
 releases, deployments or rollback policy. Preview and execution resolve the same
 ownership boundaries; invalid references or paths outside managed storage stop
-pruning. Cleanup failure does not invalidate an already committed build. File
+pruning. Cleanup failure does not invalidate an already committed build. A content
+directory is kept while any retained version uses it, holds only the archives that
+those versions list, and is removed after the versions that refer to it. File
 handling, including long paths, preserves artifact integrity checks.
 
 ## Editor Content Lifetime
@@ -115,3 +167,7 @@ for an unchanged request, cache invalidation for dependents and shared bundles,
 pointer stability after a failed build, release completeness without older
 release chains, cleanup that preserves retained artifacts, and parity between
 the Editor mount and built content.
+
+For content directories, also validate that an update adds only new files, that
+earlier versions still load from the shared directory, that a catalog from another
+version is rejected, and that changed opaque inputs reach the output.

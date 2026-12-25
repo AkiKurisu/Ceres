@@ -74,7 +74,9 @@ namespace Ceres.Gameplay.Mod.Editor
 
         internal AddressableAssetGroup CreateAssetGroup()
         {
-            return ResourceEditorUtils.GetOrCreateAssetGroup($"Mod_{modName}");
+            var group = ResourceEditorUtils.GetOrCreateAssetGroup($"Mod_{modName}");
+            group.UseAssetBundles();
+            return group;
         }
 
         internal IResourceBuilder CreateInternalBuilder()

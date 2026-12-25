@@ -95,8 +95,26 @@ namespace Ceres.Resource.Editor
                 AddressableAssetSettingsDefaultObject.Settings.DefaultGroup.Schemas.ToList());
             // Ensure address is included in build
             BundledAssetGroupSchema infoSchema = group.GetSchema<BundledAssetGroupSchema>();
-            infoSchema.IncludeAddressInCatalog = true;
+            if (infoSchema) infoSchema.IncludeAddressInCatalog = true;
             return group;
+        }
+
+        /// <summary>
+        /// Build a group as asset bundles, even when it was created from a default group that uses content directories
+        /// </summary>
+        /// <param name="group">The addressable asset group to change</param>
+        /// <returns>The asset bundle settings of the group</returns>
+        public static BundledAssetGroupSchema UseAssetBundles(this AddressableAssetGroup group)
+        {
+#if CERES_ADDRESSABLES_4_OR_NEWER
+            group.RemoveSchema<ContentDirectoryGroupSchema>();
+#endif
+            var schema = group.GetSchema<BundledAssetGroupSchema>();
+            if (!schema) schema = group.AddSchema<BundledAssetGroupSchema>();
+#if CERES_ADDRESSABLES_4_OR_NEWER
+            schema.IsEnabled = true;
+#endif
+            return schema;
         }
 
         /// <summary>
@@ -250,6 +268,46 @@ namespace Ceres.Resource.Editor
                 {
                     File.Delete(path + ".meta");
                 }
+            }
+        }
+
+        // Content directories cannot mount in Edit Mode. Point Addressables at the settings GUID outside Play Mode
+        // so ExitingEditMode still picks the active Play Mode builder.
+        [InitializeOnLoadMethod]
+        private static void EnsureEditModeRuntimeDataPath()
+        {
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                UseAssetDatabaseInEditMode();
+            }
+        }
+
+        private static void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredEditMode)
+            {
+                UseAssetDatabaseInEditMode();
+            }
+        }
+
+        private static void UseAssetDatabaseInEditMode()
+        {
+            var guid = AssetDatabase.AssetPathToGUID(AddressableAssetSettingsDefaultObject.DefaultAssetPath);
+            if (string.IsNullOrEmpty(guid) && AddressableAssetSettingsDefaultObject.SettingsExists)
+            {
+                AssetDatabase.TryGetGUIDAndLocalFileIdentifier(
+                    AddressableAssetSettingsDefaultObject.Settings,
+                    out guid,
+                    out long _);
+            }
+
+            if (!string.IsNullOrEmpty(guid))
+            {
+                SessionState.SetString(
+                    UnityEngine.AddressableAssets.Addressables.kAddressablesRuntimeDataPath,
+                    $"GUID:{guid}");
             }
         }
     }

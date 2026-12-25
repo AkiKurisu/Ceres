@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Ceres.Resource;
 using UnityEditor;
 using UnityEngine;
 
@@ -45,6 +46,8 @@ namespace Ceres.ContentPipeline
 
         public string[] CandidateDirectories { get; internal set; } = Array.Empty<string>();
 
+        public string[] CandidateFiles { get; internal set; } = Array.Empty<string>();
+
         public long CandidateBytes { get; internal set; }
     }
 
@@ -54,13 +57,15 @@ namespace Ceres.ContentPipeline
 
         public string[] DeletedDirectories { get; internal set; } = Array.Empty<string>();
 
+        public string[] DeletedFiles { get; internal set; } = Array.Empty<string>();
+
         public long DeletedBytes { get; internal set; }
 
         public string[] Failures { get; internal set; } = Array.Empty<string>();
     }
 
     /// <summary>
-    /// Maintains immutable Addressables artifact history owned by the Ceres content backend.
+    /// Maintains the immutable version history written by the Ceres content backends.
     /// Callers may preview, but execution always rebuilds the plan while holding the build lock.
     /// </summary>
     public static class ContentBuildStorageMaintenance
@@ -68,9 +73,7 @@ namespace Ceres.ContentPipeline
         private const string BaselineContainerName = "baselines";
         private const string UpdateContainerName = "updates";
         private const string StagingContainerName = ".staging";
-        private const string ManifestFileName = "artifact-manifest.json";
-        private const string BaselinePointerName = "current-baseline.json";
-        private const string UpdatePointerName = "latest-update-candidate.json";
+        internal const string ContentDirectoryContainerName = "directories";
 
         public static string GetPlatformRoot(
             string outputRoot,
@@ -132,12 +135,13 @@ namespace Ceres.ContentPipeline
             }
             var plan = CreatePlan(platformRoot, clearCurrent, retainedArtifactManifestPaths);
             var deleted = new List<string>();
+            var deletedFiles = new List<string>();
             var failures = new List<string>();
             long deletedBytes = 0;
             if (clearCurrent)
             {
-                TryDeleteFile(Path.Combine(platformRoot, BaselinePointerName), failures);
-                TryDeleteFile(Path.Combine(platformRoot, UpdatePointerName), failures);
+                TryDeleteFile(Path.Combine(platformRoot, ContentBuildStore.BaselinePointerName), failures);
+                TryDeleteFile(Path.Combine(platformRoot, ContentBuildStore.UpdatePointerName), failures);
                 if (failures.Count > 0)
                 {
                     return new ContentBuildStorageCleanupResult
@@ -149,8 +153,11 @@ namespace Ceres.ContentPipeline
                 }
             }
 
+            var directoryContainer = Path.Combine(platformRoot, ContentDirectoryContainerName);
             foreach (var candidate in plan.CandidateDirectories)
             {
+                // A version that could not be removed still needs its content directory.
+                if (failures.Count > 0 && ContentPipelineFileSystem.IsWithin(candidate, directoryContainer)) continue;
                 if (!ContentPipelineFileSystem.DirectoryExists(candidate)) continue;
                 var size = GetDirectorySize(candidate);
                 try
@@ -165,6 +172,16 @@ namespace Ceres.ContentPipeline
                 }
             }
 
+            foreach (var file in failures.Count > 0 ? Array.Empty<string>() : plan.CandidateFiles)
+            {
+                var size = ContentPipelineFileSystem.GetFileLength(file);
+                TryDeleteFile(file, failures);
+                if (ContentPipelineFileSystem.FileExists(file)) continue;
+                deletedFiles.Add(file);
+                deletedBytes += size;
+            }
+
+            TryDeleteEmptyDirectory(directoryContainer);
             TryDeleteEmptyDirectory(Path.Combine(platformRoot, BaselineContainerName));
             TryDeleteEmptyDirectory(Path.Combine(platformRoot, UpdateContainerName));
             TryDeleteEmptyDirectory(Path.Combine(platformRoot, StagingContainerName));
@@ -172,6 +189,7 @@ namespace Ceres.ContentPipeline
             {
                 PlatformRoot = platformRoot,
                 DeletedDirectories = deleted.ToArray(),
+                DeletedFiles = deletedFiles.ToArray(),
                 DeletedBytes = deletedBytes,
                 Failures = failures.ToArray()
             };
@@ -185,12 +203,12 @@ namespace Ceres.ContentPipeline
             var protectedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var baseline = ReadPointer(
                 platformRoot,
-                BaselinePointerName,
+                ContentBuildStore.BaselinePointerName,
                 BaselineContainerName,
                 "baseline");
             var update = ReadPointer(
                 platformRoot,
-                UpdatePointerName,
+                ContentBuildStore.UpdatePointerName,
                 UpdateContainerName,
                 "update");
             if (update != null &&
@@ -225,18 +243,22 @@ namespace Ceres.ContentPipeline
                 protectedDirectories,
                 candidates);
             CollectStagingCandidates(platformRoot, candidates);
-            var orderedCandidates = candidates
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
+            candidates.Sort(StringComparer.OrdinalIgnoreCase);
+            CollectContentDirectoryCandidates(
+                platformRoot,
+                protectedDirectories,
+                candidates,
+                out var candidateFiles);
             return new ContentBuildStorageCleanupPreview
             {
                 PlatformRoot = platformRoot,
                 ProtectedDirectories = protectedDirectories
                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                     .ToArray(),
-                CandidateDirectories = orderedCandidates,
-                CandidateBytes = orderedCandidates.Sum(GetDirectorySize)
+                CandidateDirectories = candidates.ToArray(),
+                CandidateFiles = candidateFiles,
+                CandidateBytes = candidates.Sum(GetDirectorySize) +
+                                 candidateFiles.Sum(ContentPipelineFileSystem.GetFileLength)
             };
         }
 
@@ -255,7 +277,7 @@ namespace Ceres.ContentPipeline
                 var updateRoot = Path.Combine(platformRoot, UpdateContainerName);
                 if ((!ContentPipelineFileSystem.IsWithin(value, baselineRoot) &&
                      !ContentPipelineFileSystem.IsWithin(value, updateRoot)) ||
-                    !string.Equals(Path.GetFileName(value), ManifestFileName, StringComparison.Ordinal))
+                    !string.Equals(Path.GetFileName(value), ContentBuildStore.ManifestFileName, StringComparison.Ordinal))
                 {
                     throw new InvalidDataException(
                         $"Retained Artifact Manifest is outside the platform Artifact containers: {value}");
@@ -288,7 +310,7 @@ namespace Ceres.ContentPipeline
             var manifestPath = ResolveWithin(platformRoot, pointer.manifest, "content build pointer");
             var expectedRoot = Path.Combine(platformRoot, expectedContainer);
             if (!ContentPipelineFileSystem.IsWithin(manifestPath, expectedRoot) ||
-                !string.Equals(Path.GetFileName(manifestPath), ManifestFileName, StringComparison.Ordinal))
+                !string.Equals(Path.GetFileName(manifestPath), ContentBuildStore.ManifestFileName, StringComparison.Ordinal))
             {
                 throw new InvalidDataException(
                     $"Content build pointer is outside its '{expectedContainer}' container: {pointerPath}");
@@ -326,7 +348,7 @@ namespace Ceres.ContentPipeline
                 var resolved = Path.GetFullPath(directory);
                 if (!ContentPipelineFileSystem.IsWithin(resolved, container))
                     throw new InvalidDataException($"Artifact directory escapes its container: {resolved}");
-                var manifestPath = Path.Combine(resolved, ManifestFileName);
+                var manifestPath = Path.Combine(resolved, ContentBuildStore.ManifestFileName);
                 var manifest = ContentArtifactManifest.Load(manifestPath);
                 if (!string.Equals(manifest.buildKind, expectedKind, StringComparison.Ordinal) ||
                     !string.Equals(manifest.buildId, Path.GetFileName(resolved), StringComparison.Ordinal))
@@ -336,6 +358,44 @@ namespace Ceres.ContentPipeline
                 }
                 if (!protectedDirectories.Contains(resolved)) candidates.Add(resolved);
             }
+        }
+
+        private static void CollectContentDirectoryCandidates(
+            string platformRoot,
+            ISet<string> protectedDirectories,
+            ICollection<string> candidates,
+            out string[] candidateFiles)
+        {
+            candidateFiles = Array.Empty<string>();
+            var container = Path.Combine(platformRoot, ContentDirectoryContainerName);
+            if (!ContentPipelineFileSystem.DirectoryExists(container)) return;
+
+            var usedArchives = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var versionRoot in protectedDirectories.ToArray())
+            {
+                var versionPath = Path.Combine(versionRoot, ContentDirectoryVersion.FileName);
+                if (!ContentPipelineFileSystem.FileExists(versionPath)) continue;
+                var version = ContentDirectoryVersion.Load(versionPath);
+                var directory = Path.GetFullPath(Path.Combine(versionRoot, version.directory));
+                if (!ContentPipelineFileSystem.IsWithin(directory, container))
+                    throw new InvalidDataException($"Content version points outside its store: {versionPath}");
+                protectedDirectories.Add(directory);
+                usedArchives.UnionWith(version.archives.Select(archive => Path.Combine(directory, archive.name)));
+            }
+
+            var unusedArchives = new List<string>();
+            foreach (var directory in ContentPipelineFileSystem.GetDirectories(container).Select(Path.GetFullPath))
+            {
+                if (!protectedDirectories.Contains(directory))
+                {
+                    candidates.Add(directory);
+                    continue;
+                }
+                unusedArchives.AddRange(ContentPipelineFileSystem.GetFiles(directory, "*.archive")
+                    .Select(Path.GetFullPath)
+                    .Where(archive => !usedArchives.Contains(archive)));
+            }
+            candidateFiles = unusedArchives.ToArray();
         }
 
         private static void CollectStagingCandidates(
