@@ -11,6 +11,33 @@ namespace Ceres
     public static class ReflectionUtility
     {
         /// <summary>
+        /// Get all assemblies loaded in the current code context
+        /// </summary>
+        /// <returns></returns>
+        public static IReadOnlyList<Assembly> GetLoadedAssemblies()
+        {
+#if UNITY_6000_7_OR_NEWER
+            return UnityEngine.Assemblies.CurrentAssemblies.GetLoadedAssemblies();
+#else
+            return AppDomain.CurrentDomain.GetAssemblies();
+#endif
+        }
+
+        /// <summary>
+        /// Get the file path an assembly was loaded from
+        /// </summary>
+        /// <param name="assembly"></param>
+        /// <returns></returns>
+        public static string GetAssemblyPath(Assembly assembly)
+        {
+#if UNITY_6000_7_OR_NEWER
+            return assembly.GetLoadedAssemblyPath();
+#else
+            return assembly.Location;
+#endif
+        }
+
+        /// <summary>
         /// Gets all fields from an object and its hierarchy inheritance.
         /// </summary>
         /// <param name="type">The type.</param>

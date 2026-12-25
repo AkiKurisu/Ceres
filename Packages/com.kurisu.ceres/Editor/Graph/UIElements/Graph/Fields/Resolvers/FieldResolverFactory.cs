@@ -68,7 +68,7 @@ namespace Ceres.Editor.Graph
         {
             _instance = this;
             var validTypes = new ConcurrentBag<Type>();
-            var allAssemblies = AppDomain.CurrentDomain.GetAssemblies();
+            var allAssemblies = ReflectionUtility.GetLoadedAssemblies();
             Parallel.ForEach(allAssemblies, assembly =>
             {
                 try

@@ -106,21 +106,25 @@ namespace Ceres.Flow.Utilities
         }
     }
     
+    [Serializable]
     public abstract class FlowNode_ExecuteFunctionUber: FlowNode_ExecuteFunction
     {
 
     }
     
+    [Serializable]
     public abstract class FlowNode_ExecuteFunctionVoid: FlowNode_ExecuteFunction
     {
 
     }
     
+    [Serializable]
     public abstract class FlowNode_ExecuteFunctionReturn: FlowNode_ExecuteFunction
     {
 
     }
     
+    [Serializable]
     public abstract class FlowNode_ExecuteFunctionReturn<TTarget>: FlowNode_ExecuteFunctionReturn, ISerializationCallbackReceiver
     {
         private protected ExecutableFunc<TTarget> Delegate;
@@ -154,6 +158,7 @@ namespace Ceres.Flow.Utilities
         }
     }
     
+    [Serializable]
     public abstract class FlowNode_ExecuteFunctionVoid<TTarget>: FlowNode_ExecuteFunctionVoid, ISerializationCallbackReceiver
     {
         private protected ExecutableAction<TTarget> Delegate;

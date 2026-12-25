@@ -10,7 +10,9 @@ using UnityEditor;
 namespace R3
 {
     [Serializable]
+#pragma warning disable UAC1002 // Base types are in the precompiled R3.dll and hold no Unity serialized state
     public class SerializableReactiveProperty<T> : ReactiveProperty<T>, ISerializationCallbackReceiver
+#pragma warning restore UAC1002
     {
         [SerializeField]
         T value;

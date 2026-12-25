@@ -70,11 +70,13 @@ namespace Ceres.Flow.CustomFunctions
         }
     }
 
+    [Serializable]
     public abstract class FlowNode_ExecuteCustomFunctionVoid : FlowNode_ExecuteCustomFunction
     {
 
     }
 
+    [Serializable]
     public abstract class FlowNode_ExecuteCustomFunctionReturn : FlowNode_ExecuteCustomFunction
     {
 

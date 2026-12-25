@@ -40,7 +40,7 @@ namespace Ceres.Flow.Utilities
         }
         
         /// <summary>
-        /// Retrieves the first active loaded object of Type type.
+        /// Retrieves any active loaded object of Type type.
         /// </summary>
         /// <param name="type"></param>
         /// <returns></returns>
@@ -48,11 +48,7 @@ namespace Ceres.Flow.Utilities
         public static UObject Flow_FindObjectOfType(
             [ResolveReturn] SerializedType<UObject> type)
         {
-#if UNITY_6000_0_OR_NEWER
-            return UObject.FindFirstObjectByType(type);
-#else
-            return UObject.FindObjectOfType(type);
-#endif
+            return UObject.FindAnyObjectByType(type);
         }
         
         #endregion UObject

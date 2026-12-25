@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 namespace Ceres.Flow.Utilities
 {
+    [Serializable]
     public abstract class FlowNode_SwitchEnum : ForwardNode
     {
     }

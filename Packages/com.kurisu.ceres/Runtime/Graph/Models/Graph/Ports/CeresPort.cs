@@ -23,6 +23,7 @@ namespace Ceres.Graph
     /// <summary>
     /// Base class for ceres graph port
     /// </summary>
+    [Serializable]
     public abstract class CeresPort : IPort, IDisposable
     {
         protected class PortCompatibleStructure

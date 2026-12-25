@@ -22,7 +22,9 @@ namespace Ceres.Gameplay.Mod
         
         public byte[] modIconBytes;
         
+#pragma warning disable UAC1015 // Serialized by Newtonsoft.Json
         public Dictionary<string, string> metaData = new();
+#pragma warning restore UAC1015
         
         [JsonIgnore]
         public string FilePath { get; set; }

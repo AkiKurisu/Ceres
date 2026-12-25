@@ -20,7 +20,6 @@ namespace Ceres.Editor.UIElements
             public string panelSettings;
             public string theme;
             public string textSettings;
-            public string defaultFont;
             public float panelScale;
             public Vector2 viewportPixels;
             public ElementSnapshot[] elements;
@@ -112,7 +111,6 @@ namespace Ceres.Editor.UIElements
             snapshot.panelScale = settings.scale;
             snapshot.theme = AssetDatabase.GetAssetPath(settings.themeStyleSheet);
             snapshot.textSettings = settings.textSettings ? AssetDatabase.GetAssetPath(settings.textSettings) : "<runtime-default>";
-            snapshot.defaultFont = settings.textSettings?.defaultFontAsset?.name ?? "<runtime-default>";
             snapshot.viewportPixels = root?.panel == null ? Vector2.zero : root.panel.visualTree.layout.size * settings.scale;
         }
 

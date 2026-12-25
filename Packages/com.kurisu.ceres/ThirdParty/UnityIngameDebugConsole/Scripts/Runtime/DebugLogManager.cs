@@ -457,14 +457,12 @@ namespace Ceres.RuntimeConsole
 
 		private void Awake()
 		{
-#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
 			// Not allow console in release build
-			if (!RuntimeConsoleConfig.Get().enableConsoleInReleaseBuild)
+			if (!Debug.isDebugBuild && !RuntimeConsoleConfig.Get().enableConsoleInReleaseBuild)
 			{
 				Destroy(gameObject);
 				return;
 			}
-#endif
 			// Only one instance of debug console is allowed
 			if (!Instance)
 			{

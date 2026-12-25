@@ -14,7 +14,7 @@ namespace Ceres.Utilities
 
         public static Assembly[] GetRuntimeReferencedAssemblies()
         {
-            _referencedAssemblies ??= AppDomain.CurrentDomain.GetAssemblies()
+            _referencedAssemblies ??= ReflectionUtility.GetLoadedAssemblies()
                 .Where(x =>
                 {
                     if (x.GetName().Name.Contains(".Editor"))
@@ -31,7 +31,7 @@ namespace Ceres.Utilities
         
         public static List<Type> FindSubClassTypes(Type searchType)
         {
-            return FindSubClassTypes(AppDomain.CurrentDomain.GetAssemblies(), searchType);
+            return FindSubClassTypes(ReflectionUtility.GetLoadedAssemblies(), searchType);
         }
         
         public static List<Type> FindSubClassTypes(IEnumerable<Assembly> assemblies, Type searchType)
@@ -43,7 +43,7 @@ namespace Ceres.Utilities
 
         public static List<Type> FindSubClassTypes(Type[] searchTypes)
         {
-            return AppDomain.CurrentDomain.GetAssemblies()
+            return ReflectionUtility.GetLoadedAssemblies()
                             .SelectMany(a => a.GetTypes())
                             .Where(t => searchTypes.Any(t.IsAssignableTo) && !t.IsAbstract)
                             .ToList();

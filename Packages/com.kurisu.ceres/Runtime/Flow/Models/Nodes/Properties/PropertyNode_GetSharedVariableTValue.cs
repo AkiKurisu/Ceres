@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 
 namespace Ceres.Flow.Properties
 {
+    [Serializable]
     public abstract class PropertyNode_SharedVariableValue : PropertyNode
     {
     }

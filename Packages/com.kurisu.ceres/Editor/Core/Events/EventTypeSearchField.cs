@@ -121,8 +121,7 @@ namespace Ceres.Events.Editor
             m_State = new Dictionary<long, bool>();
             m_GroupedEvents = new Dictionary<string, List<long>>();
 
-            AppDomain currentDomain = AppDomain.CurrentDomain;
-            foreach (Assembly assembly in currentDomain.GetAssemblies())
+            foreach (Assembly assembly in ReflectionUtility.GetLoadedAssemblies())
             {
                 try
                 {

@@ -91,7 +91,7 @@ namespace Ceres.Editor.Flow.CodeGen
         private NodeGeneratorFactory()
         {
             var validTypes = new ConcurrentBag<Type>();
-            Parallel.ForEach(AppDomain.CurrentDomain.GetAssemblies(), assembly =>
+            Parallel.ForEach(ReflectionUtility.GetLoadedAssemblies(), assembly =>
             {
                 try
                 {

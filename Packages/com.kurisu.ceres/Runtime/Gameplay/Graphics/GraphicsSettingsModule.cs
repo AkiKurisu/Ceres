@@ -46,9 +46,7 @@ namespace Ceres.Gameplay.Graphics
                 if (binding == null) continue;
                 if (!registry.TryGetVariable(binding.Name, out var variable))
                 {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    Debug.LogWarning($"[Ceres] Config variable {binding.Name} bound by {nameof(GraphicsConfig)}.{property.Name} is not registered.");
-#endif
+                    if (Debug.isDebugBuild) Debug.LogWarning($"[Ceres] Config variable {binding.Name} bound by {nameof(GraphicsConfig)}.{property.Name} is not registered.");
                     continue;
                 }
 

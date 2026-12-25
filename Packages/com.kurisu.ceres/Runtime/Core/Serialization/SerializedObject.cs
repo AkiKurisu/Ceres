@@ -6,6 +6,7 @@ namespace Ceres.Serialization
     [Serializable]
     public class SerializedObjectBase
     {
+        [Serializable]
         private abstract class Box
         {
             public abstract object GetValue();

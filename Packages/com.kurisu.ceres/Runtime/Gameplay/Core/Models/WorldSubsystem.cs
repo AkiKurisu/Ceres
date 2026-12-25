@@ -17,8 +17,7 @@ namespace Ceres.Gameplay
         
         public WorldSubsystemCollection(WorldContext worldContext)
         {
-            var typeList = AppDomain.CurrentDomain
-                    .GetAssemblies()
+            var typeList = ReflectionUtility.GetLoadedAssemblies()
                     .Where(assembly =>
                     {
 #if UNITY_EDITOR

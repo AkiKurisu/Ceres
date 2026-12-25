@@ -36,7 +36,7 @@ namespace Ceres.Configs
 
         private void InitializeVariables()
         {
-            var configTypes = AppDomain.CurrentDomain.GetAssemblies()
+            var configTypes = ReflectionUtility.GetLoadedAssemblies()
                 .Where(assembly => assembly.GetReferencedAssemblies()
                     .Any(a => a.Name == CeresAssemblyName) || assembly.GetName().Name == CeresAssemblyName)
                 .SelectMany(assembly => assembly.GetTypes()

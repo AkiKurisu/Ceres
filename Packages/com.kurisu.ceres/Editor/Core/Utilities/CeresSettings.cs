@@ -151,7 +151,7 @@ namespace Ceres.Editor
 
         private void RegisterAllModules()
         {
-            var types = AppDomain.CurrentDomain.GetAssemblies()
+            var types = ReflectionUtility.GetLoadedAssemblies()
                 .Where(a => !a.GetName().Name.Contains(".Editor"))
                 .SelectMany(a => a.GetTypes())
                 .Where(t => typeof(RuntimeModule).IsAssignableFrom(t) && !t.IsAbstract && t.IsClass)

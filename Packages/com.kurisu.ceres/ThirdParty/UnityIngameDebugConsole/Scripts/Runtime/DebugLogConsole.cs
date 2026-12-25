@@ -168,7 +168,7 @@ namespace Ceres.RuntimeConsole
 #endif
 
 #if UNITY_EDITOR || !NETFX_CORE
-			foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+			foreach (Assembly assembly in ReflectionUtility.GetLoadedAssemblies())
 #else
 			foreach( Assembly assembly in new Assembly[] { typeof( DebugLogConsole ).Assembly } ) // On UWP, at least search this plugin's Assembly for console methods
 #endif

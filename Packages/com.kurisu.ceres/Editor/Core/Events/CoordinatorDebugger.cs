@@ -121,7 +121,11 @@ namespace Ceres.Events.Editor
 
         protected virtual void PopulateCoordinatorChoices(List<ICoordinatorChoice> coordinatorChoices)
         {
+#if UNITY_6000_7_OR_NEWER
+            MonoEventCoordinator[] monoEventCoordinators = Object.FindObjectsByType<MonoEventCoordinator>();
+#else
             MonoEventCoordinator[] monoEventCoordinators = Object.FindObjectsByType<MonoEventCoordinator>(FindObjectsSortMode.InstanceID);
+#endif
             coordinatorChoices.AddRange(monoEventCoordinators.Select(x => new CoordinatorChoice(x)));
         }
 

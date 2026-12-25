@@ -79,7 +79,7 @@ namespace Ceres.Editor.Graph.Utilities
             // May not find sequence point in unity modules
             using( CeresLogger.LogScope(LogType.Error))
             {
-                using var assemblyDefinition = ReadAssembly(type.Assembly.Location);
+                using var assemblyDefinition = ReadAssembly(ReflectionUtility.GetAssemblyPath(type.Assembly));
                 var methodDefinition =
                     assemblyDefinition.MainModule.LookupToken(methodInfo.MetadataToken) as MethodDefinition;
                 var firstSequencePoint = GetMethodFirstSequencePoint(methodDefinition);

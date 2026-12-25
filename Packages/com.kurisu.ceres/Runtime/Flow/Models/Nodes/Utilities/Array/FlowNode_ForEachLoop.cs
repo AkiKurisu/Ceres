@@ -41,6 +41,7 @@ namespace Ceres.Flow.Utilities
         }
     }
     
+    [Serializable]
     public abstract class FlowNode_ForEachLoopGeneric : ForwardNode
     {
         

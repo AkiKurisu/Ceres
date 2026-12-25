@@ -185,7 +185,7 @@ namespace Ceres.Serialization.Editor
         
         private static IEnumerable<Type> FindSubClasses(Type father)
         {
-            return AppDomain.CurrentDomain.GetAssemblies()
+            return ReflectionUtility.GetLoadedAssemblies()
                             .SelectMany(a => a.GetTypes())
                             .Where(type => IsValidSerializedType(type) && father.IsAssignableFrom(type));
         }

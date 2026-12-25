@@ -84,7 +84,7 @@ namespace Ceres.DataDriven
                 if (Codecs.TryGetValue(type, out var codec)) return codec;
                 if (!Registrations.ContainsKey(type))
                 {
-                    foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies()) Scan(assembly);
+                    foreach (var assembly in ReflectionUtility.GetLoadedAssemblies()) Scan(assembly);
                 }
                 if (!Registrations.TryGetValue(type, out var codecType))
                 {

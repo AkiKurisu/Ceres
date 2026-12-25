@@ -100,6 +100,7 @@ namespace Ceres.Graph
 
         private List<IDisposable> _disposables;
 
+        [NonSerialized]
         public CeresSubGraphSlot[] SubGraphSlots;
 
         public CeresGraph()

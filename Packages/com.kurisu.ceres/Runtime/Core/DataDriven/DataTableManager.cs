@@ -123,7 +123,7 @@ namespace Ceres.DataDriven
 
         private static Type[] DiscoverManagerTypes()
         {
-            return AppDomain.CurrentDomain.GetAssemblies()
+            return ReflectionUtility.GetLoadedAssemblies()
                 .SelectMany(assembly => assembly.GetTypes())
                 .Where(type => typeof(DataTableManager).IsAssignableFrom(type) && !type.IsAbstract)
                 .ToArray();

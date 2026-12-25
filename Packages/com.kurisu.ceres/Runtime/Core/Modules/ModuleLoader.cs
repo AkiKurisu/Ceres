@@ -35,7 +35,7 @@ namespace Ceres.Modules
 
         private static RuntimeModule[] GetModulesFromAssemblies()
         {
-            return AppDomain.CurrentDomain.GetAssemblies()
+            return ReflectionUtility.GetLoadedAssemblies()
 #if UNITY_EDITOR
                 .Where(assembly => !assembly.GetName().Name.Contains(".Editor"))
 #endif

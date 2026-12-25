@@ -397,7 +397,7 @@ namespace Ceres.Serialization
         {
             UpdatableType = new Lazy<Dictionary<string, Type>>(() =>
             {
-                return AppDomain.CurrentDomain.GetAssemblies()
+                return ReflectionUtility.GetLoadedAssemblies()
                         .SelectMany(x => x.GetTypes())
                         .Where(x => x.GetCustomAttribute<FormerlySerializedTypeAttribute>() != null)
                         .ToDictionary(x => x.GetCustomAttribute<FormerlySerializedTypeAttribute>().TypeName, x => x);

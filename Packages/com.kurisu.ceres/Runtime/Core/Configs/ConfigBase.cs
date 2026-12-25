@@ -7,6 +7,7 @@ namespace Ceres.Configs
     /// <summary>
     /// Base class for global configs
     /// </summary>
+    [Serializable]
     public abstract class ConfigBase
     {
         internal class ConfigLocation : IConfigLocation
@@ -56,6 +57,7 @@ namespace Ceres.Configs
     /// Generic global config
     /// </summary>
     /// <typeparam name="TConfig"></typeparam>
+    [Serializable]
     public abstract class Config<TConfig> : ConfigBase
         where TConfig : Config<TConfig>, new()
     {

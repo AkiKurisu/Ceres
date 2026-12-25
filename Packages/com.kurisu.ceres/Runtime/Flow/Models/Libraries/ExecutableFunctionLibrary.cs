@@ -49,7 +49,7 @@ namespace Ceres.Flow.Utilities
         protected static void RegisterExecutableFunctionFileInfo<TLibrary>(string functionName, int parameterCount, string filePath, int lineNumber) 
             where TLibrary: ExecutableFunctionLibrary
         {
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEBUG || UNITY_EDITOR
             /* In editor, we use mono cecil instead */
             if (Application.isEditor) return;
             ExecutableReflection<TLibrary>.RegisterStaticExecutableFunctionFileInfo(functionName, parameterCount, filePath, lineNumber);

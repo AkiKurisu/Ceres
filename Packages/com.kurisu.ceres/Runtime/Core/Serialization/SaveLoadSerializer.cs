@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Runtime.Serialization.Formatters.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Ceres.Configs;
@@ -31,11 +30,18 @@ namespace Ceres.Serialization
     }
 
     /// <summary>
-    /// Binary formatter using .NET BinaryFormatter for serialization
+    /// Binary formatter writing a single string in the .NET Remoting Binary Format (MS-NRBF)
     /// </summary>
     public class BinarySerializeFormatter : ISerializeFormatter
     {
-        private static readonly BinaryFormatter Formatter = new();
+        /* SerializationHeaderRecord, then a BinaryObjectString record with object id 1 */
+        private static readonly byte[] Header =
+        {
+            0, 1, 0, 0, 0, 255, 255, 255, 255, 1, 0, 0, 0, 0, 0, 0, 0,
+            6, 1, 0, 0, 0
+        };
+
+        private const byte MessageEnd = 11;
 
         /// <summary>
         /// Default singleton instance
@@ -44,14 +50,18 @@ namespace Ceres.Serialization
 
         public void Serialize(Stream stream, string data)
         {
-            Formatter.Serialize(stream, data);
+            using var writer = new BinaryWriter(stream, Encoding.UTF8, true);
+            writer.Write(Header);
+            writer.Write(data);
+            writer.Write(MessageEnd);
         }
 
         public string Deserialize(Stream stream)
         {
             try
             {
-                return (string)Formatter.Deserialize(stream);
+                using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+                return reader.ReadBytes(Header.Length).AsSpan().SequenceEqual(Header) ? reader.ReadString() : string.Empty;
             }
             catch
             {

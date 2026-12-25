@@ -134,7 +134,7 @@ namespace Ceres.Editor.Flow
 
         public static Assembly[] GetAlwaysIncludedAssemblies()
         {
-            _alwaysIncludedAssemblies ??= AppDomain.CurrentDomain.GetAssemblies()
+            _alwaysIncludedAssemblies ??= ReflectionUtility.GetLoadedAssemblies()
                 .Where(FlowConfig.IsIncludedAssembly)
                 .ToArray();
             return _alwaysIncludedAssemblies;

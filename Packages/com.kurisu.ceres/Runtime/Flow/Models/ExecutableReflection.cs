@@ -271,7 +271,7 @@ namespace Ceres.Flow
 
         public readonly MethodInfo MethodInfo;
 
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEBUG || UNITY_EDITOR
 
         private ExecutableAttribute _attribute;
         
@@ -594,7 +594,7 @@ namespace Ceres.Flow
             return functionStructure;
         }
 
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if DEBUG || UNITY_EDITOR
         internal static void RegisterStaticExecutableFunctionFileInfo(string functionName, int parameterCount, string filePath, int lineNumber)
         {
             var functionInfo = new ExecutableFunctionInfo(ExecutableFunctionType.StaticMethod, functionName, parameterCount);
