@@ -27,6 +27,7 @@ namespace Ceres.Resource
 
 #if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_OR_NEWER && !ENABLE_JSON_CATALOG
         private const string LocatorPrefix = "content-directory/";
+        private const string PackagePrefix = LocatorPrefix + "package/";
 
         private static readonly Dictionary<string, (ContentDirectoryHandle Handle, string BuildId)> Mounts = new();
 
@@ -64,7 +65,7 @@ namespace Ceres.Resource
                     throw new InvalidDataException($"The catalog does not belong to this content version: {catalogPath}");
             }
 
-            var locatorId = LocatorPrefix + version.buildId;
+            var locatorId = (version.package ? PackagePrefix : LocatorPrefix) + version.buildId;
             var mounted = Mount(version, versionPath);
             if (Addressables.ResourceLocators.Any(locator => locator.LocatorId == locatorId)) return;
 
@@ -76,7 +77,16 @@ namespace Ceres.Resource
                 throw new InvalidDataException($"The catalog does not match the mounted content: {catalogPath}");
 
             AddProvider<NativeContentAssetEntryProvider>();
-            Addressables.AddResourceLocator(catalog.CreateCustomLocator(locatorId));
+            var locator = catalog.CreateCustomLocator(locatorId);
+
+            // Unity prefers the last mount, but Addressables takes the first matching locator.
+            var locators = Addressables.Instance.m_ResourceLocators;
+            int firstPackage = version.package ? -1 : locators.FindIndex(info =>
+                info.Locator.LocatorId.StartsWith(PackagePrefix, StringComparison.Ordinal));
+            if (firstPackage < 0)
+                Addressables.AddResourceLocator(locator);
+            else
+                locators.Insert(firstPackage, new ResourceLocatorInfo(locator, null, null));
         }
 
         // The directory mounted last supplies an asset that several directories contain, so the content of the Player is

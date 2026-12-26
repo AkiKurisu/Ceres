@@ -59,10 +59,10 @@ namespace Ceres.Resource.Editor
         }
         
         /// <summary>
-        /// Whether this project can export content directories. They need Unity 6.6 and Addressables 4.
+        /// Whether this project can export Addressables groups as a content directory.
         /// </summary>
         public static bool SupportsContentDirectory =>
-#if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_OR_NEWER && !ENABLE_JSON_CATALOG
+#if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_2_OR_NEWER && !ENABLE_JSON_CATALOG
             true;
 #else
             false;
@@ -202,13 +202,13 @@ namespace Ceres.Resource.Editor
 
         private void BuildContentDirectory()
         {
-#if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_OR_NEWER && !ENABLE_JSON_CATALOG
+#if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_2_OR_NEWER && !ENABLE_JSON_CATALOG
             var graph = new ContentBuildGraphBuilder().Build(
                 new IContentBuildGraphContributor[] { new AddressableGroupContributor(_context) },
                 new UnityContentAssetDependencyResolver());
             ContentDirectoryPackage.Build(_context.Id ?? _context.Name, graph, _context.BuildPath);
 #else
-            throw new NotSupportedException("Content directories need Unity 6.6 and Addressables 4.");
+            throw new NotSupportedException("Group export to a content directory needs Unity 6.6, Addressables 4.2 and binary catalogs.");
 #endif
         }
 

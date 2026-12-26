@@ -5,9 +5,10 @@ from an external directory at runtime. A package contains a catalog, its content
 and `ModConfig.cfg` metadata.
 
 `ModExportConfig` uses the Resource module's `ResourceExporter` and selects
-Addressables groups by name. On Unity 6.6 or later with Addressables 4.2 it exports
-a [content directory](./core_content_pipeline.md#building-a-content-directory).
-Older versions export asset bundles.
+Addressables groups by name. With Unity 6.6 or later, Addressables 4.2 or later
+and binary catalogs, it exports a
+[content directory](./core_content_pipeline.md#building-a-content-directory).
+Otherwise it exports asset bundles.
 
 ![Mod authoring and runtime lifecycle](../resources/images/gameplay-mod-lifecycle.svg)
 
@@ -43,9 +44,12 @@ Open **Tools > Ceres > Mod > Mod Exporter**.
 the matching groups. The default exporter writes a zip below
 `Export/<BuildTarget>` and removes the temporary build directory after zipping.
 
-`authorName` and `modName` identify the package, so two mods that are loaded
-together need a different author or name. In a content directory, load a single
-sprite of a texture with `address[spriteName]`. Sprite atlases cannot be entries.
+Choose a `modName` that stays unique after removing spaces. The zip and its root
+folder use this name. Saved mod state uses the name, version and API version.
+A different `authorName` distinguishes builds, not installations.
+
+In a content directory, load a single sprite of a texture with
+`address[spriteName]`. Sprite atlases cannot be entries.
 
 When exporting asset bundles from the same source project as the Player, add
 `DefaultBundleNamePatchBuilder` if built-in shader or MonoScript bundle names
@@ -93,11 +97,12 @@ The default loader:
 5. Loads each enabled package directory through
    `ResourceSystem.LoadCatalogAsync`.
 
-Initialize mods before you load your main content, so that a mod cannot replace its
-assets. Content that ships in the Player has the same protection only if nothing
-from it was loaded before the mods. Mods exported as asset bundles still load next
-to content directories. Export mods again when the project moves to Addressables 4,
-because it cannot read older catalogs.
+Initialize mods before loading your main content. For content directories, the
+main content takes priority over mods for shared assets and single-asset address
+lookups. To give Player content priority for shared assets, load it after mods.
+
+Asset bundle mods can load alongside content directories. Re-export mods with
+catalogs built before Addressables 4, as Addressables 4 cannot read them.
 
 After initialization, `ModAPI.Initialized` reports readiness, `Refresh` signals
 state-list changes, and `GetAllInfos()` returns a copy of the discovered package

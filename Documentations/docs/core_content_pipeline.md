@@ -534,8 +534,11 @@ load, for both content directories and asset bundle catalogs.
 relative to the file. Change it when you install the archives somewhere else, and
 leave the rest of the file as it is. The folder with the archives must be writable
 when you switch versions, and a version cannot be switched after it is loaded.
-Load mods or other extra content before your main content: when several
-directories contain the same asset, the last one loaded supplies it.
+Load packages before your main content. The last directory mounted supplies
+assets shared by several directories. Address lookup is separate: when a package
+and the main catalog expose the same address for different assets of the requested
+type, a single-asset load prefers the main catalog. Loading by label still gathers
+matches across catalogs.
 
 ### Building a Package
 
@@ -553,10 +556,12 @@ ContentDirectoryPackage.Build("author/package-name", graph, outputPath);
   content/                 content0.archive, content1.archive, ...
 ```
 
-Give every package its own id. Two packages with the same id cannot be loaded
-together. Set `targetArchiveSizeBytes` when the files must stay below a size limit.
-It counts uncompressed content, so the files are usually smaller. Pass the folder
-to `ResourceSystem.LoadCatalogAsync` before you load your main content.
+Give packages loaded together distinct ids. Pass the output folder to
+`ResourceSystem.LoadCatalogAsync` before loading your main content.
+
+`targetArchiveSizeBytes` sets a target for the uncompressed size of each archive.
+Rebuilding replaces generated files and removes stale numbered archives without
+deleting unrelated files.
 
 `DynamicContentReleaseBuilder` only handles asset bundle output. Storage
 maintenance handles both: it removes a content directory when no kept version uses

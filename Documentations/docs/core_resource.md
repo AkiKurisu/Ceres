@@ -249,11 +249,10 @@ public sealed class RemoteContentBootstrap : MonoBehaviour
 }
 ```
 
-When loading a remote package, the runtime directory must contain the complete
-package contents: `catalog.bin` or `catalog.json`, the matching `catalog.hash`,
-and every bundle referenced by the catalog. If the editor export created a zip,
-extract the zip contents before passing the directory or catalog path to
-`LoadCatalogAsync`.
+Extract zipped packages before calling `LoadCatalogAsync`. Pass the directory
+containing `content-version.json` for a [content directory](./core_content_pipeline.md#building-a-package).
+For asset bundles, pass the directory or catalog path. Keep `catalog.bin` or
+`catalog.json`, the matching `catalog.hash` and every referenced bundle together.
 
 `LoadCatalogAsync` returns `false` when the catalog file cannot be found or when
 Addressables fails to load it. Treat that result as a hard stop before resolving
@@ -303,9 +302,9 @@ public static class CustomResourceExport
 #endif
 ```
 
-On Unity 6.6 or later with Addressables 4.2, set `UseContentDirectory` to export a
-content directory instead of asset bundles. Leave out `AddressableAssetBuilder` and
-the bundle name builders then. The groups can keep their settings:
+Exporting groups as a content directory requires Unity 6.6 or later, Addressables
+4.2 or later and binary catalogs. Omit `AddressableAssetBuilder` and the bundle
+name builders when `UseContentDirectory` is true:
 
 ```csharp
 var options = new ResourceExportOptions
@@ -313,6 +312,11 @@ var options = new ResourceExportOptions
     UseContentDirectory = ResourceExporter.SupportsContentDirectory
 };
 ```
+
+Without an `AssetGroupFilter`, the exporter uses each group's **Include in Build**
+setting. An explicit filter replaces that setting, so you can select groups
+excluded from the Player build. Folder keys, child addresses and labels follow
+the active group schema.
 
 `ResourceExportContext.Id` identifies the package, and defaults to its name. Use a
 different one for every package that is loaded together.

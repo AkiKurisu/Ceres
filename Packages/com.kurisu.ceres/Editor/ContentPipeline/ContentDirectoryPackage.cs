@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using Ceres.Resource;
 using UnityEditor;
 using UnityEngine;
@@ -56,11 +57,15 @@ namespace Ceres.ContentPipeline
             var version = ContentDirectoryVersion.Load(Path.Combine(buildPath, ContentDirectoryVersion.FileName));
             var source = Path.GetFullPath(Path.Combine(buildPath, version.directory));
             var destination = Path.Combine(outputPath, DirectoryName);
-            if (ContentPipelineFileSystem.DirectoryExists(destination))
-                ContentPipelineFileSystem.DeleteDirectory(destination, true);
             ContentPipelineFileSystem.CreateDirectory(destination);
-            foreach (var name in version.archives.Select(archive => archive.name)
-                         .Append(ContentDirectoryVersion.BuildManifestHashFileName))
+            var archives = version.archives.Select(archive => archive.name).ToHashSet();
+            foreach (var file in ContentPipelineFileSystem.GetFiles(destination, "content*.archive"))
+            {
+                var name = Path.GetFileName(file);
+                if (!archives.Contains(name) && Regex.IsMatch(name, @"^content[0-9]+\.archive\z"))
+                    ContentPipelineFileSystem.DeleteFile(file);
+            }
+            foreach (var name in archives.Append(ContentDirectoryVersion.BuildManifestHashFileName))
                 ContentPipelineFileSystem.CopyFile(Path.Combine(source, name), Path.Combine(destination, name), true);
             ContentPipelineFileSystem.CopyFile(
                 Path.Combine(buildPath, version.catalog), Path.Combine(outputPath, CatalogName), true);
