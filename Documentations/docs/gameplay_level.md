@@ -1,4 +1,4 @@
-# Level
+# Levels
 
 Ceres Level groups one or more Addressables scenes into a named gameplay level. `LevelSceneRow` defines scene membership and platform policy, while `LevelSystem` owns scene handles, load progress, notifications, and additive unloading.
 
@@ -6,7 +6,7 @@ Ceres Level groups one or more Addressables scenes into a named gameplay level. 
 
 ## Author a level table
 
-Create a DataTable with `LevelSceneRow` as its row type. The row type automatically labels the table as `LevelSceneTable`, allowing `LevelSceneDataTableManager` to discover all level tables through Addressables.
+Create a [Data Table](./core_data_driven.md) with `LevelSceneRow` as its row type. The row type automatically labels the table as `LevelSceneTable`, allowing `LevelSceneDataTableManager` to discover all level tables through Addressables.
 
 Each row describes one scene:
 
@@ -113,9 +113,9 @@ Use `UnloadRuntimeAdditiveStackAsync` for the standard runtime primary/secondary
 - `LevelPreload`, `LevelPostLoad`, and `LoadingProgress` are process-wide reactive streams; dispose subscriptions with their owner.
 - `[LevelName]` can be applied to a string field to select known level names through the Editor drawer.
 
-## Related documentation
+## Related guides
 
 - [World and Actors](./gameplay_world.md) for `GameWorld` ownership during scene changes
-- [Data Driven](./core_data_driven.md) for DataTable authoring and validation
-- [Resource](./core_resource.md) for Addressables-based runtime loading
+- [Data Tables](./core_data_driven.md) for DataTable authoring and validation
+- [Resource Loading](./core_resource.md) for Addressables-based runtime loading
 - [Reactive Integration](./core_reactive.md) for subscription lifetimes

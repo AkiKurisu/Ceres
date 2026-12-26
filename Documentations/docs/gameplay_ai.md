@@ -4,7 +4,7 @@ Ceres provides a small set of Actor-oriented spatial queries: field-of-view
 tests and cover-post sampling. These APIs are building blocks for project AI;
 they do not provide behavior trees, scoring contexts, or a complete EQS.
 
-## Query Paths
+## Query paths
 
 Choose between direct physics work and world-snapshot work:
 
@@ -16,7 +16,7 @@ Choose between direct physics work and world-snapshot work:
 | `PostQueryParameters.QueryPosts` | Physics raycasts | Immediate | Raycast hits are the result |
 | `PostQuerySystem` | Actor snapshot plus batched raycasts | Queued across fixed frames | Raycast hits are the result |
 
-### ActorQuerySystem Snapshot
+### ActorQuerySystem snapshot
 
 `ActorQuerySystem` stores a compact `ActorData` array containing each Actor's
 handle, layer, active flag, position, and rotation. Position, rotation, and the
@@ -31,7 +31,7 @@ The current field-view jobs filter by layer and handle, but do not filter the
 `ActorData.Active` value. Remove inactive Actors from the relevant world/layer
 or filter the returned Actors in project code when activity matters.
 
-## Direct Field of View
+## Direct field of view
 
 `FieldView` combines a close polygon with a radius and view angle. `Detect`
 tests one world-space point and then performs a linecast for visibility.
@@ -62,7 +62,7 @@ distance for its range limit; it is not a volumetric frustum query.
 The caller must dispose the `NativeArray` returned by
 `AllocatePolygonCorners`. `DrawGizmos` renders the same shape in the Editor.
 
-## Actor World Queries
+## Actor world queries
 
 Use `EnvironmentQuery.OverlapFieldView` for an immediate Actor lookup:
 
@@ -88,7 +88,7 @@ current Actor snapshot, completes it before returning, and resolves handles
 back to Actors. It tests radius, angle, layer, and the ignored handle. It does
 not perform line-of-sight raycasts.
 
-### Batched FieldView Queries
+### Batched FieldView queries
 
 Attach `FieldViewQueryComponent` to an Actor for recurring batched queries:
 
@@ -113,7 +113,7 @@ of `3` or less violate the subsystem's scheduling assertion.
 
 ![Batched field-of-view query](../resources/images/fov-prime.gif)
 
-## Cover-post Queries
+## Cover-post queries
 
 `PostQueryParameters` samples raycast boundaries across a fan. `step` controls
 the number of angular intervals; `depth` controls how many times a boundary is

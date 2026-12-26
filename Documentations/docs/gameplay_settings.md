@@ -1,8 +1,9 @@
 # Settings
 
-Settings describe options a player can change and bind them to configs such as
-[Graphics](./gameplay_graphics.md). The model has no UI dependency; the
-[settings window](#settings-window) binds it to UXML you provide.
+Settings describe the options a player can change and connect them to
+[configs](./core_configs.md) such as [Graphics](./gameplay_graphics.md). You
+describe them once in code, and the [settings window](./settings_window.md) shows
+them in your own UI.
 
 ## Contribute settings
 
@@ -132,93 +133,6 @@ A `SettingsSession` records every value when it opens.
 Settings marked with `Confirmed()` are staged instead of applied, revert unless
 kept within the countdown, and are excluded from page resets.
 
-## Settings window
+## Show the settings
 
-`Ceres.Settings.UI` binds a registry to a window built from your UXML. Add a
-`SettingsWindowHost` next to a `UIDocument` whose source asset is the window
-UXML, and assign the row templates to the host.
-
-The window UXML names these elements:
-
-| Name | Type | Role |
-| --- | --- | --- |
-| `settings-root` | VisualElement | Shown while open; start it with `display: none`. Receives `ceres-touch` in touch layouts |
-| `settings-nav` | VisualElement or ScrollView | Receives one tab per page |
-| `settings-content` | VisualElement or ScrollView | Receives the pages |
-| `settings-detail` | VisualElement | Detail area of the focused setting |
-| `settings-detail-title`, `settings-detail-description`, `settings-detail-reason`, `settings-detail-restart` | Label | Detail text |
-| `settings-detail-impact` | VisualElement | Receives one impact template per declared cost |
-| `settings-detail-preview` | VisualElement | Optional; shows the focused setting's preview image as its background |
-| `settings-close`, `settings-reset-page`, `settings-revert`, `settings-apply` | Button | Window actions; Apply shows while values are staged |
-| `settings-confirm` | VisualElement | Shown during a confirmation countdown |
-| `settings-confirm-message` | Label | Countdown prompt |
-| `settings-confirm-keep`, `settings-confirm-revert` | Button | Confirmation actions |
-
-Elements with the class `settings-safe-area` keep their content inside the
-screen safe area: each receives, as padding, the part of it that lies outside the
-safe area, so its background still reaches the screen edge. Left and right use
-the larger of the two side insets, keeping content centered when only one side has
-a cutout. The framework owns their padding, so put their own spacing on their
-children.
-
-`SettingsWindowTemplates` holds one template per element the framework creates:
-
-| Template | Required elements |
-| --- | --- |
-| `tab` | Button `settings-tab` |
-| `section` | Label `settings-section` |
-| `impact` | Label `settings-impact-name`, Label `settings-impact-level` |
-| `toggle` | `settings-row`, Label `settings-row-label`, Toggle `settings-row-toggle` |
-| `slider` | `settings-row`, Label `settings-row-label`, Slider `settings-row-slider`, optional Label `settings-row-value`, optional Toggle `settings-row-toggle` for a companion toggle (`WithToggle`) |
-| `choice`, `choiceList` | `settings-row`, Label `settings-row-label`, an `ISettingsChoiceControl` named `settings-row-choice` |
-| `action` | `settings-row`, Label `settings-row-label`, Button `settings-row-button` |
-
-Every row template may add a Label `settings-row-detail` for an inline
-description. The framework toggles `settings-row--focused`,
-`settings-row--disabled`, `settings-tab--selected` and
-`settings-section--first`.
-
-```csharp
-host.Text = new SettingsWindowText { ConfirmMessage = "Reverting in {0} seconds." };
-host.Open("graphics");
-```
-
-The host survives scene loads. `Open` without a page shows the page that was
-open last, `Cancel()` reverts a pending confirmation before it closes the window,
-and `IsOpen` and `OpenChanged` report the window state. `Touch` defaults to the
-`Touch` trait of the device.
-
-### Preview images
-
-A setting or an option can name a preview image by key. Keys are plain strings;
-your project decides which image each key stands for.
-
-```csharp
-lighting.Add(new ToggleSetting("graphics.ssao", "Ambient occlusion").WithPreview("graphics.ssao"));
-lighting.Add(new ChoiceSetting<int>("graphics.gi", "Global illumination")
-    .Option(0, "Off", preview: "graphics.gi.off")
-    .Option(1, "Screen space", preview: "graphics.gi.ssgi"));
-```
-
-Assign an `ISettingsPreviewSource` to `host.PreviewSource` to supply the images:
-
-```csharp
-public sealed class PreviewImages : ISettingsPreviewSource
-{
-    public async UniTask<Texture2D> LoadAsync(string key, CancellationToken cancellationToken)
-    {
-        // Return null when there is no image for the key.
-        return await LoadFromYourContent(key, cancellationToken);
-    }
-
-    public void Release(string key) => ReleaseFromYourContent(key);
-}
-```
-
-The window shows the image in `settings-detail-preview`. For a choice, it uses
-the option under the pointer, then the selected option, then the setting's own
-key; the element is hidden when no image applies. Images load on first use, stay
-cached while the window is open and are released when it closes. A choice
-control reports the option under the pointer by implementing
-`ISettingsChoiceHighlight`; without it the image follows the selected option.
-The touch layout shows no previews.
+[Settings Window](./settings_window.md) turns the registry into a window made from your own UXML. Show setting names in several languages with [Localization](./core_localization.md).

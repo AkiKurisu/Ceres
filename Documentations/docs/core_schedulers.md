@@ -80,7 +80,7 @@ Enable **Stack Trace** under **Project Settings > Ceres** to attach call-site in
 - `ignoreTimeScale` applies to time delays. Frame counters always advance on their selected Unity update phase.
 - Capturing lambdas can allocate even though the scheduler storage itself is pooled.
 
-## Related documentation
+## Related guides
 
 - [Events](./core_events.md) for routed notifications and frame-bound event dispatch
 - [Tasks](./core_tasks.md) for prerequisite and sequence orchestration

@@ -1,69 +1,45 @@
 function initializeCeresTheme() {
-  const home = document.querySelector('.ceres-home')
-  document.body.classList.toggle('ceres-home-page', Boolean(home))
+  document.body.classList.toggle('ceres-home-page', Boolean(document.querySelector('.ceres-home')))
+  initializeCopyButtons()
+  initializeSectionTracking()
+}
 
-  const pageRoot = document.documentElement
-  pageRoot.classList.toggle('ceres-home-active', Boolean(home))
-  if (home && pageRoot.dataset.ceresNavReady !== 'true') {
-    pageRoot.dataset.ceresNavReady = 'true'
-    let solid = window.scrollY >= 24
-    let scheduledFrame = 0
-    const applyNavState = () => pageRoot.classList.toggle('ceres-home-nav-solid', solid)
-    const updateNavState = () => {
-      scheduledFrame = 0
-      if (!solid && window.scrollY >= 24) {
-        solid = true
-        applyNavState()
-      } else if (solid && window.scrollY <= 8) {
-        solid = false
-        applyNavState()
-      }
-    }
-    const scheduleNavUpdate = () => {
-      if (scheduledFrame) return
-      scheduledFrame = window.requestAnimationFrame(updateNavState)
-    }
-    applyNavState()
-    window.addEventListener('scroll', scheduleNavUpdate, { passive: true })
-  }
-
-  // DocFX resolves xref anchors after stripping author-provided classes.
-  document.querySelectorAll('.ceres-actions-centered a.xref').forEach((link) => {
-    link.classList.add('ceres-button', 'ceres-button-secondary')
-  })
-
-  const revealItems = document.querySelectorAll('.ceres-reveal:not(.is-visible)')
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        entry.target.classList.add('is-visible')
-        observer.unobserve(entry.target)
-      }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
-    revealItems.forEach((item) => observer.observe(item))
-  } else {
-    revealItems.forEach((item) => item.classList.add('is-visible'))
-  }
-
+function initializeCopyButtons() {
   document.querySelectorAll('[data-copy]').forEach((button) => {
-    if (button.dataset.copyReady === 'true') return
-    button.dataset.copyReady = 'true'
     button.addEventListener('click', async () => {
       const command = button.closest('[data-command]')?.querySelector('code')?.textContent?.trim()
       if (!command) return
+      const label = button.getAttribute('aria-label')
       await navigator.clipboard.writeText(command)
-      const label = button.querySelector('.ceres-copy-label')
       button.classList.add('is-copied')
-      button.setAttribute('aria-label', 'Copied Git package URL')
-      if (label) label.textContent = 'Copied'
+      button.setAttribute('aria-label', 'Copied')
       window.setTimeout(() => {
         button.classList.remove('is-copied')
-        button.setAttribute('aria-label', 'Copy Git package URL')
-        if (label) label.textContent = 'Copy'
+        button.setAttribute('aria-label', label)
       }, 1400)
     })
   })
+}
+
+// Marks the section being read in the "In this article" list, which DocFX renders without an active state.
+function initializeSectionTracking() {
+  const headings = [...document.querySelectorAll('article h2[id], article h3[id]')]
+  if (!headings.length || !document.querySelector('#affix')) return
+
+  let frame = 0
+  const update = () => {
+    frame = 0
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+    const passed = headings.filter((heading) => heading.getBoundingClientRect().top < 120)
+    const links = [...document.querySelectorAll('#affix a')]
+    const ids = (atEnd ? headings : passed).map((heading) => `#${heading.id}`)
+    const current = links.filter((link) => ids.includes(link.getAttribute('href'))).pop() ?? links[0]
+    links.forEach((link) => link.classList.toggle('is-current', link === current))
+  }
+  const schedule = () => { frame ||= window.requestAnimationFrame(update) }
+  window.addEventListener('scroll', schedule, { passive: true })
+  new MutationObserver(schedule).observe(document.querySelector('#affix'), { childList: true, subtree: true })
+  schedule()
 }
 
 if (document.readyState === 'loading') {

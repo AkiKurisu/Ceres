@@ -1,62 +1,80 @@
-# Runtime Architecture
+# Graph Containers
 
-Choose a container according to who owns the serialized graph and who owns its runtime instance.
+A container is the object that owns a Flow graph. Choose one by where the graph should be stored.
+
+| Container | Graph is stored in | Use it for |
+| --- | --- | --- |
+| `FlowGraphObject` | The component | Behavior of one GameObject or prefab |
+| `FlowGraphInstanceObject` | A separate `FlowGraphAsset` | One graph shared by many components |
+| `FlowGraphScriptableObject` | The ScriptableObject | Skills, buffs, dialogue and other logic assets |
+| [Actor](./gameplay_flow.md) | The Actor or a `FlowGraphAsset` | Gameplay objects in a `GameWorld` |
+| [Your own class](#use-your-own-base-class) | Your class | Classes that need a different base class |
 
 ## FlowGraphObject
 
-In Unity, we use MonoBehaviour to add functionality to GameObjects in the scene. 
-In Flow, you can use `FlowGraphObject` and its inherited components to implement your game logic, such as character controllers, interactions, etc.
+`FlowGraphObject` is a `MonoBehaviour`. Derive from it and edit the graph from the Inspector, as shown in [Quick Start](./flow_startup.md).
+
+The base class releases the graph in `OnDestroy`. If your class declares its own `OnDestroy`, call `ReleaseGraph()` in it.
 
 ## FlowGraphAsset
 
-`FlowGraphAsset` is a ScriptableObject used to reuse FlowGraph. You can set the `IFlowGraphRuntime` type it plays at runtime. 
+`FlowGraphAsset` is a graph saved as an asset, so several objects can use it. Create it with **Create > Ceres > Flow Graph Asset** and set its **Runtime Type** to the class that will run it.
 
 ![FlowGraphAsset](../resources/images/flow_graph_asset.png)
 
-In Editor Mode, the graph editor will consider the owner of the Flow Graph to be the type you set, which is the `Actor` type as shown in the figure. Create `Property/Self Reference` node, you will see the port type is `Actor`.
+The editor then treats that type as the owner of the graph. In this example the type is `Actor`, so the `Self Reference` node returns an `Actor`.
 
-![Personate as Actor](../resources/images/flow_graph_asset_personate.png)
+![Self Reference returns an Actor](../resources/images/flow_graph_asset_personate.png)
 
 ## FlowGraphInstanceObject
 
-`FlowGraphInstanceObject` is a MonoBehaviour used to creating flow graph from `FlowGraphAsset` at runtime.
-
-Here is an example, create a new class named `TestInstanceObject`:
+`FlowGraphInstanceObject` is a component that runs a `FlowGraphAsset`:
 
 ```csharp
 using Ceres.Flow;
 using Ceres.Flow.Annotations;
-public class TestInstanceObject: FlowGraphInstanceObject
+
+public class TestInstanceObject : FlowGraphInstanceObject
 {
     [ImplementableEvent]
     public void Awake()
     {
-
     }
 }
 ```
 
-Create a `FlowGraphAsset`, set its `Runtime Type` to `TestInstanceObject`, open the graph, and implement `Awake`.
+1. Create a `FlowGraphAsset` and set its **Runtime Type** to `TestInstanceObject`.
+2. Open the graph and implement `Awake`.
 
-![FlowGraphAsset](../resources/images/flow_graph_instance_object_sample.png)
+    ![Implement Awake in the asset](../resources/images/flow_graph_instance_object_sample.png)
 
-Create a new `GameObject` in scene and add `TestInstanceObject` component to the `GameObject`. Drag the `FlowGraphAsset` to the `TestInstanceObject` and you will see the `Awake` event is invoked after entering play mode.
+3. Add the `TestInstanceObject` component to a GameObject and assign the asset.
+
+`Awake` runs when you enter Play Mode.
 
 ## FlowGraphScriptableObject
 
-Beside the use of data sharing, `ScriptableObject` can also be used as a logic container. You can use `FlowGraphScriptableObject` to implement logic from `ScriptableObject` directly which is useful to create skill, state machine, buff, dialogue, etc.
+Derive from `FlowGraphScriptableObject` to put logic in a ScriptableObject. Each asset has its own graph.
 
-Compared with `FlowGraphAsset`, `FlowGraphScriptableObject` owns an instance of `FlowGraph` at runtime.
+## Use your own base class
 
-## Generated Runtime
+When a class cannot derive from the types above, make it `partial`, implement `IFlowGraphContainer` and add `[GenerateFlow]`. Ceres generates the rest. The class must be inside a namespace.
 
-`FlowGraphAsset` and `[GenerateFlow(GenerateRuntime = true)]` containers can use Generated C# Runtime when generated runtime is enabled for the graph.
+```csharp
+using Ceres.Flow;
+using Ceres.Flow.Annotations;
 
-See [Code Generation](./flow_codegen.md#generated-c-runtime) for enabling generation, refreshing output, and resolving build validation failures.
+namespace MyGame
+{
+    [GenerateFlow]
+    public partial class Door : InteractableBase, IFlowGraphContainer
+    {
+    }
+}
+```
 
 ## Related guides
 
-- Learn about [Executable Events](./flow_executable_event.md) to understand how events trigger graph execution
-- Explore [Quick Startup](./flow_startup.md) for a practical example using FlowGraphObject
-- Check [Flow Concept](./flow_concept.md) for understanding Flow's core architecture
-- See [Debugging](./flow_debugging.md) for debugging graph execution
+- [Executable Events](./flow_executable_event.md) for starting graph logic from C#
+- [Actor Flow](./gameplay_flow.md) for choosing the graph of an Actor
+- [Code Generation](./flow_codegen.md) for running a graph as generated C#

@@ -48,8 +48,8 @@ The Actor Inspector edits its embedded graph. Edit a shared `FlowGraphAsset` fro
 
 Address-based selection is opt-in:
 
-1. Enable **Remote Update** under **Project Settings > Ceres > Gameplay**.
-2. Create a DataTable whose row type is `ActorFlowGraphRow`. Ceres registers that table with the `ActorFlowGraphDataTable` Addressables address.
+1. Turn on **Enable Remote Update** under **Project Settings > Ceres > Gameplay**.
+2. Create a [Data Table](./core_data_driven.md) whose row type is `ActorFlowGraphRow`. Ceres registers that table with the `ActorFlowGraphDataTable` Addressables address.
 3. Use the Actor address as the row ID and assign the same value to `advancedSettings.actorAddress`.
 4. Enable the row's `remoteUpdate` option.
 5. Assign `reference` and enable `preload` when a packaged `FlowGraphAsset` should be available for that address.
@@ -81,10 +81,10 @@ Use these nodes for orchestration. Keep domain rules in typed C# methods when th
 - Text export cannot preserve Unity object dependencies. Use AssetBundle mode when the graph references assets.
 - Generated C# execution follows the same container data and is configured through the standard Flow code-generation workflow.
 
-## Related documentation
+## Related guides
 
 - [World and Actors](./gameplay_world.md) for Actor and subsystem ownership
-- [Flow Concept](./flow_concept.md) for nodes, events, and execution
+- [Flow Concepts](./flow_concept.md) for nodes, events, and execution
 - [Executable Functions](./flow_executable_function.md) for exposing typed C# APIs
-- [Flow Code Generation](./flow_codegen.md) for generated runtime programs
-- [Data Driven](./core_data_driven.md) for Actor graph table authoring
+- [Code Generation](./flow_codegen.md) for generated runtime programs
+- [Data Tables](./core_data_driven.md) for Actor graph table authoring

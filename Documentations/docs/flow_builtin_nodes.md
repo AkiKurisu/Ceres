@@ -1,111 +1,39 @@
-# Built-in Flow Nodes and Libraries
+# Built-in Nodes
 
-Ceres ships with built-in Flow nodes for control flow, arrays, timing, data conversion, event subscription, asset loading, and Unity API bridging. These nodes cover common visual scripting primitives without requiring custom C# nodes for everyday graph logic.
+Flow includes nodes for common logic, so you only write C# for what is specific to your game.
 
-## Tooltip Sources
+## Nodes
 
-Flow node tooltips come from two sources:
+| Category | Nodes |
+| --- | --- |
+| Flow control | `Branch`, `Sequence`, `Switch on String`, `Switch on Int`, `Switch on Enum`, `Do Once`, `Do N`, `Flip Flop`, `Gate`, `MultiGate` |
+| Loops | `For Loop`, `For Loop With Break`, `For Each Loop`, `While Loop` |
+| Timing | `Delay`, `Retriggerable Delay`, `Delay Frames`, `Next Frame`, `Wait Until`, `Wait While`, `Timeout` |
+| Array access | `Make Array`, `Get`, `Set`, `Length`, `First`, `Last`, `Random Element`, `Contains`, `Index Of`, `Is Valid Index` |
+| Array changes | `Append`, `Insert`, `Remove At`, `Remove Item`, `Clear`, `Reverse`, `Shuffle` |
+| Data | `Equals`, `Not Equals`, `Compare`, `Is Null`, `Is Not Null`, `Cast`, `Select` |
+| Assets and configs | `Load Asset Async`, `Instantiate`, `Get Config` |
+| Events | `Subscribe`, `Subscribe Event`, `Global Subscribe Event` |
+| Logging | `Debug Log`, `Log String` |
 
-- Custom runtime nodes use `[NodeInfo("...")]` on the node class.
-- `ExecutableFunction` nodes use XML documentation comments on the C# method that exposes the function.
+## Function libraries
 
-For `ExecutableFunction` methods, Ceres reads the `<summary>`, `<param>`, and `<returns>` XML comments from the source file when the node view is created. Add XML comments to every function exposed through an `ExecutableFunctionLibrary`; they become the node tooltip in the graph editor and improve generated API documentation.
+| Library | Functions for |
+| --- | --- |
+| `MathExecutableLibrary` | Numbers, booleans, vectors and quaternions |
+| `UnityExecutableLibrary` | Objects, GameObjects, Transforms, Components, Random, Time, Physics and LayerMask |
+| `TextExecutableLibrary` | Joining, formatting, replacing and hashing strings |
+| `RxExecutableLibrary` | Subscriptions and their lifetime |
+| `ResourceExecutableLibrary` | [Resource loading](./core_resource.md) |
+| `SchedulerExecutableLibrary` | [Timers and frame counters](./core_schedulers.md) |
+| `DataDrivenExecutableLibrary` | [Data Tables](./core_data_driven.md) |
+| `ConfigsExecutableLibrary` | Saving [configs](./core_configs.md) |
+| `CeresExecutableLibrary` | Ceres runtime settings |
 
-```csharp
-/// <summary>
-/// Gets the active state stored directly on the GameObject.
-/// </summary>
-/// <param name="gameObject">The target GameObject.</param>
-/// <returns>True when the GameObject is locally active.</returns>
-[ExecutableFunction(IsScriptMethod = true, IsSelfTarget = true), CeresLabel("GetActiveSelf")]
-public static bool Flow_GameObjectGetActiveSelf(GameObject gameObject)
-{
-    return gameObject.activeSelf;
-}
-```
+[Gameplay](./gameplay_flow.md#gameplay-flow-integration) adds functions for worlds, levels, audio, effects and capture.
 
-## Built-in Node Categories
+## Add your own
 
-### Flow Control
-
-- `Branch`
-- `Sequence`
-- `Switch on String`
-- `Switch on Int`
-- `Switch on Enum`
-- `For Loop`
-- `For Loop With Break`
-- `For Each Loop`
-- `While Loop`
-- `Do Once`
-- `Do N`
-- `Flip Flop`
-- `Gate`
-- `MultiGate`
-
-### Timing
-
-- `Delay`
-- `Retriggerable Delay`
-- `Delay Frames`
-- `Next Frame`
-- `Wait Until`
-- `Wait While`
-- `Timeout`
-
-### Array
-
-- `Make Array`
-- `Get`
-- `Length`
-- `Is Valid Index`
-- `Contains`
-- `Index Of`
-- `First`
-- `Last`
-- `Random Element`
-- `Append`
-- `Insert`
-- `Set`
-- `Remove At`
-- `Remove Item`
-- `Clear`
-- `Reverse`
-- `Shuffle`
-
-### Data Utilities
-
-- `Equals`
-- `Not Equals`
-- `Compare`
-- `Is Null`
-- `Is Not Null`
-- `Cast`
-- `Select`
-
-### Runtime Helpers
-
-- `Get Config`
-- `Load Asset Async`
-- `Instantiate`
-- `Subscribe`
-- `Subscribe Event`
-- `Global Subscribe Event`
-- `Debug Log`
-- `Log String`
-
-## Executable Function Libraries
-
-Built-in libraries expose C# and Unity APIs as visual function nodes:
-
-- `MathExecutableLibrary`: scalar math, booleans, Vector2, Vector3, and Quaternion helpers.
-- `UnityExecutableLibrary`: UObject, GameObject, Transform, Component, Random, Time, Physics, and LayerMask helpers.
-- `TextExecutableLibrary`: string concatenation, joining, formatting, replacement, casing, and hashing.
-- `RxExecutableLibrary`: subscriptions and disposable lifetime helpers.
-- `ResourceExecutableLibrary`: resource loading and instantiation helpers.
-- `SchedulerExecutableLibrary`: timer and frame-counter scheduling helpers.
-- `DataDrivenExecutableLibrary`: DataTable manager, table, and row access helpers.
-- `ConfigsExecutableLibrary`: config persistence helpers.
-- `CeresExecutableLibrary`: Ceres runtime settings helpers.
-
-Prefer `ExecutableFunctionLibrary` for stateless API bridging. Use custom nodes when the behavior needs custom execution flow, dynamic ports, async continuation, persistent node state, or editor-specific node views.
+- [Function Libraries](./flow_function_library.md) expose C# methods as nodes.
+- [Graph Functions](./flow_graph_function.md) reuse logic built as a graph.
+- [Custom Nodes](./flow_custom_node.md) add nodes that wait, branch or keep state.

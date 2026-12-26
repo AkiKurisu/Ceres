@@ -77,7 +77,7 @@ Open **Tools > Ceres > Debug > Event Debugger** while the application is playing
 
 Debugger recording is an Editor diagnostic path, not a runtime persistence API.
 
-## Related documentation
+## Related guides
 
 - [Schedulers](./core_schedulers.md) for time- and frame-based callbacks
 - [Tasks](./core_tasks.md) for prerequisite-driven work and completion events

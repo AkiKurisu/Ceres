@@ -8,7 +8,7 @@ Use a `RuntimeModule` when a subsystem must register global services or warm
 process-wide state before scene content starts. Do not use it as a replacement
 for scene lifecycle components.
 
-## Define a Runtime Module
+## Define a runtime module
 
 Derive from `RuntimeModule`, implement `Initialize`, and override `Order` when
 the module depends on another startup step:
@@ -38,12 +38,12 @@ ascending `Order`; the default order is `100`.
 or delegate it to a project-owned startup coordinator when later systems must
 await completion.
 
-## Startup Contract
+## Startup contract
 
 An internal loader marked with
 `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` performs startup in this order:
 
-1. Prepare packaged config files through the Configs module.
+1. Prepare packaged config files through [Configs](./core_configs.md).
 2. Load `ModuleConfig`.
 3. Resolve module types from the explicit list or by assembly scanning.
 4. Instantiate the modules, sort them by `Order`, and call `Initialize()` once.
@@ -61,7 +61,7 @@ scanning and gives the build pipeline concrete serialized type references.
 Apply Unity's `PreserveAttribute` or an equivalent linker rule to module types
 whose only reachability is reflective construction.
 
-## Ordering and Dependencies
+## Ordering and dependencies
 
 `Order` is the only dependency mechanism supplied by the module loader. Keep
 the values coarse enough to insert another module later:
@@ -87,7 +87,7 @@ The loader does not catch exceptions from constructors or `Initialize`. A
 failure stops the remaining startup sequence, so surface configuration errors
 with enough context to diagnose them.
 
-## Module Configuration
+## Module configuration
 
 `ModuleConfig` is a normal Ceres config stored at `Ceres.Modules`. It contains:
 

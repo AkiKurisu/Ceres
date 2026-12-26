@@ -80,8 +80,8 @@ public static async UniTask LoadBoth(UniTask loadPlayer, UniTask loadWorld)
 - Reset component state in `OnDispose()` so the next caller does not observe stale data.
 - Pooling avoids repeated creation only after an object has first been returned to the pool.
 
-## Related documentation
+## Related guides
 
 - [Schedulers](./core_schedulers.md) for cancelable delayed release
 - [Reactive Integration](./core_reactive.md) for binding subscriptions to a pooled lifetime
-- [Resource](./core_resource.md) for Addressables loading and handle ownership
+- [Resource Loading](./core_resource.md) for Addressables loading and handle ownership

@@ -1,15 +1,22 @@
-# Data Driven
+# Data Tables
 
-The Data Driven module stores typed rows in Data Tables. A table is authored as a
-`.datatable` text file and imported as a binary `DataTable` asset that the Ceres
-Resource system loads at runtime. Row schemas remain C# types, while designers
+A Data Table stores typed rows. You edit it as a `.datatable` text file, and Ceres
+imports it as a binary `DataTable` asset that is loaded through
+[Resource Loading](./core_resource.md). Row schemas remain C# types, while designers
 edit rows in the Inspector or Data Table window.
 
 Use a Data Table for keyed, project-authored records such as items, levels, or
-characters. Tables are read-only at runtime. Use Configs for process-wide
+characters. Tables are read-only at runtime. Use [Configs](./core_configs.md) for process-wide
 settings and live overrides.
 
-## Define a Row Schema
+![Data Table and ScriptableObject benchmark](../resources/images/datatable-benchmark.svg)
+
+Compared with a ScriptableObject that holds the same rows, loading a table and
+reading one row is 4 to 10 times faster, reading every row is about 1.5 times
+faster, and the asset bundle is about 10% smaller. The numbers were measured in
+the Unity 6000.3 Editor with Mono on Windows.
+
+## Define a row schema
 
 A row is a serializable class implementing `IDataTableRow`:
 
@@ -61,7 +68,7 @@ reported as an import warning. `AddressableDataTableAttribute` is also optional:
 specified Addressables group. The address defaults to the file name when
 `Address` is omitted; labels come from `Labels`.
 
-## Author a Table
+## Author a table
 
 1. Select **Assets > Create > Ceres > DataTable** to create a `.datatable` file.
 2. Select the file and choose `ItemRow` as the row type.
@@ -106,7 +113,7 @@ Import fails, and produces no table, when the file is not valid JSON, names an
 unknown row type, repeats a row ID, or contains a member that cannot be encoded.
 The Console names the table, row and member.
 
-## Read Rows
+## Read rows
 
 `DataTable` exposes typed and untyped lookup APIs:
 
@@ -130,7 +137,7 @@ members added since take their initial values, and members that were removed or
 changed type are ignored. Tables in the project are always current because
 changing a row type reimports them.
 
-## Load Tables with a Manager
+## Load tables with a manager
 
 Derive from `DataTableManager<TManager>` to own a set of Addressable tables. A
 concrete manager needs the public object constructor used by discovery.
@@ -181,7 +188,7 @@ Enable **Initialize Managers** in **Project Settings > Ceres** only when every
 manager should load before normal gameplay. Otherwise initialize the required
 managers from the project's own startup flow.
 
-## Editor Scripting
+## Editor scripting
 
 Editor tools change tables through `DataTableDocument`, never through the
 imported `DataTable`. `DataTableEditorUtils` covers the common cases:
@@ -249,6 +256,5 @@ with `DataTableEditorWindow.OpenWindowWithExtensions`. Subscribe to
 
 Related API: <xref:Ceres.DataDriven.DataTable>,
 <xref:Ceres.DataDriven.DataTableManager>,
-<xref:Ceres.DataDriven.DataTableManager%601>,
-<xref:Ceres.DataDriven.Editor.DataTableDocument>, and
+<xref:Ceres.DataDriven.DataTableManager%601> and
 <xref:Ceres.DataDriven.Editor.DataTableEditorUtils>.

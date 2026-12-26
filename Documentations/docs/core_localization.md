@@ -1,10 +1,10 @@
 # Localization
 
 Localization turns keys into text in the player's language. Text lives in string
-tables, one Data Table per language, and the current language can change at any
+tables, one [Data Table](./core_data_driven.md) per language, and the current language can change at any
 time without a restart.
 
-## Create String Tables
+## Create string tables
 
 A string table is a `.datatable` file whose row type is `LocalizedTextRow`. The
 row id is the key, `text` is the translation and `note` is an Editor-only hint
@@ -26,10 +26,10 @@ Set the language that defines every key in the project config:
 "Localization": "{\"SourceLanguage\":\"ja\"}"
 ```
 
-Register `Ceres.Localization.LocalizationModule` in the module config so tables
+Register `Ceres.Localization.LocalizationModule` in the [module list](./core_modules.md) so tables
 load at startup.
 
-## Read Text
+## Read text
 
 ```csharp
 using Ceres.Localization;
@@ -44,7 +44,7 @@ once. Text assigned from code should be assigned again when
 `LocalizationSystem.Changed` fires; it fires on a language change and when tables
 finish loading.
 
-## Bind UI Toolkit Text
+## Bind UI Toolkit text
 
 Bind `text`, `label` or `tooltip` to a key in UXML. The value follows the
 language without code:
@@ -57,7 +57,7 @@ language without code:
 </ui:Label>
 ```
 
-## Fonts per Language
+## Fonts per language
 
 `LanguageClass.Bind(root)` keeps the class `ceres-lang-{code}` on an element and
 returns a subscription to dispose with the UI. Choose a primary font per language
@@ -70,13 +70,13 @@ word:
 }
 ```
 
-The settings window adds the class to its root.
+The [settings window](./settings_window.md) adds the class to its root.
 
-## Change the Language
+## Change the language
 
 The player's choice is `LocalizationConfig.Language`. An empty value follows the
 system language when tables for it exist, otherwise the source language. Expose it
-as a setting:
+as a [setting](./gameplay_settings.md):
 
 ```csharp
 var language = section.Add(new ChoiceSetting<string>("display.language", LocalizationSystem.Get("settings.language"))
@@ -102,7 +102,3 @@ language; **Import CSV** writes the non-empty cells back and creates missing
 language tables next to the source table. Expanding a group lists missing keys
 and keys that only a translation defines. The toolbar previews any loaded
 language, or the pseudo language, in the Editor.
-
-Related API: <xref:Ceres.Localization.LocalizationSystem>,
-<xref:Ceres.Localization.LocalizedTextBinding>, and
-<xref:Ceres.Localization.LocalizationConfig>.

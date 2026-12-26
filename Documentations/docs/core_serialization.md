@@ -4,7 +4,7 @@ The Serialization module covers four separate concerns: file-backed JSON data,
 serializable type metadata, polymorphic object snapshots, and process-local
 object handles. Choose the smallest API that matches the lifetime of the data.
 
-## Save Files
+## Save files
 
 `SaveLoadSerializer` converts an object to JSON, then delegates the JSON string
 to an `ISerializeFormatter` that reads or writes a stream.
@@ -84,7 +84,7 @@ bool exists = SaveUtility.Exists(nameof(PlayerProfile));
 On Windows and in the Editor, `SavePath` is the project's `Saved` directory. On
 other Players it is `Application.persistentDataPath/Saved`.
 
-## Serializable Type References
+## Serializable type references
 
 `SerializedType<T>` stores assembly-qualified type metadata while constraining
 the selected type to `T`. It is suitable for strategy, provider, formatter, or
@@ -125,7 +125,7 @@ Graph and Flow. `FormerlySerializedTypeAttribute` and
 `SerializedTypeRedirector.RedirectSerializedType` are explicit type-resolution
 hooks; no redirect is created automatically.
 
-## Polymorphic Object Snapshots
+## Polymorphic object snapshots
 
 `SerializedObject<T>` stores the concrete type and a Unity JSON snapshot behind
 a base type or interface:
@@ -161,7 +161,7 @@ The payload always uses `JsonUtility`; `PreferJsonConvertAttribute` does not
 affect `SerializedObject<T>`. The usual Unity JSON restrictions apply, including
 field-based serialization and no general-purpose Unity object graph support.
 
-## Process-local Object Handles
+## Process-local object handles
 
 `SoftObjectHandle` identifies an object registered with `GlobalObjectManager`.
 A released handle cannot resolve another object registered later.

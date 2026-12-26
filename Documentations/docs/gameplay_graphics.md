@@ -6,7 +6,7 @@ The Ceres graphics module applies persistent, reactive graphics settings to URP 
 
 1. Create a `GraphicsSettingsAsset` from `Assets > Create > Ceres > Graphics > GraphicsSettingsAsset`.
 2. Add one `GraphicsController` to the gameplay scene and assign that asset.
-3. Create the `DynamicVolumeProfileTable` DataTable with `DynamicVolumeProfileRow` rows.
+3. Create the `DynamicVolumeProfileTable` [Data Table](./core_data_driven.md) with `DynamicVolumeProfileRow` rows.
 4. Give each row a stable Volume type ID and assign Windows, Mobile, and Console profiles as needed.
 
 The controller registers itself in the world `ContainerSubsystem` during `Start`, so gameplay code can then retrieve the active instance with `GraphicsController.Get()`. The method returns `null` before registration or when no controller is active.

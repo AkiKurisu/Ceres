@@ -1,89 +1,44 @@
-# Mod Packages
+# Mods
 
-The Mod module exports selected Addressables groups and loads their catalogs
-from an external directory at runtime. A package contains a catalog, its content,
-and `ModConfig.cfg` metadata.
-
-`ModExportConfig` uses the Resource module's `ResourceExporter` and selects
-Addressables groups by name. With Unity 6.6 or later, Addressables 4.2 or later
-and binary catalogs, it exports a
-[content directory](./core_content_pipeline.md#building-a-content-directory).
-Otherwise it exports asset bundles.
+The Mod module exports content as mod packages and loads installed mods when the game starts. A package contains a catalog, its content and a `ModConfig.cfg` file with the name, version and author.
 
 ![Mod authoring and runtime lifecycle](../resources/images/gameplay-mod-lifecycle.svg)
 
-## Authoring
+Projects with Unity 6.6 or later, Addressables 4.2 and binary catalogs export mods as [content directories](./content_pipeline_directory.md). Other projects export asset bundles.
 
-### Create an Export Configuration
+## Export a mod
 
-Create **Ceres > Mod > Export Config** and set:
+1. Create **Ceres > Mod > Export Config** in the Project window and fill it in:
 
-| Field | Purpose |
-| --- | --- |
-| `modName` | Package name and Addressables group prefix. |
-| `version` | Author-defined package version. |
-| `authorName` | Author metadata. |
-| `description` and `iconData` | Optional catalog metadata. |
-| `customBuilders` | Additional `CustomBuilder` steps. |
+    | Field | Purpose |
+    | --- | --- |
+    | `modName` | Name of the package |
+    | `version` | Version of the mod |
+    | `authorName` | Author of the mod |
+    | `description` and `iconData` | Optional information to show in a mod list |
+    | `customBuilders` | Extra [build steps](./resource_export.md#add-your-own-files) |
 
-`ModExportConfig` is also a `FlowGraphScriptableObject`. Its
-`Flow_OnBuild(buildPath)` event runs before the content build, and
-`Flow_OnCleanup()` runs during exporter cleanup.
+2. Open **Tools > Ceres > Mod > Mod Exporter** and select the configuration.
+3. Put the assets of the mod in an Addressables group whose name starts with `Mod_<modName>`. **Create Addressable Group** creates one for asset bundles.
+4. Choose **Export Mod**. The zip file is written to `Export/<BuildTarget>`.
 
-### Select and Export Groups
+Choose a `modName` that stays unique after spaces are removed, because the zip file and its root folder use it. Two mods with the same name conflict even when their authors differ.
 
-Open **Tools > Ceres > Mod > Mod Exporter**.
+The export configuration is also a Flow graph. Implement `Flow_OnBuild` to run logic before the content is built, and `Flow_OnCleanup` to run logic afterwards.
 
-1. Select the export configuration.
-2. If you need a new group, choose **Create Addressable Group** to set up
-   `Mod_<modName>` for asset bundles. Skip this step for an existing group.
-3. Add the package assets to that group or another group whose name starts with
-   the same prefix.
-4. Choose **Export Mod**.
+### Content directory mods
 
-Content directory export selects existing groups by prefix without creating the
-main group or changing any group's schema. The asset bundle exporter sets up the
-main group for bundles.
+- All groups that match the name prefix are exported as they are.
+- Load one sprite of a texture with the address `address[spriteName]`.
+- Sprite atlases cannot be entries. Add the sprites instead.
 
-The exporter runs custom builders, writes `ModConfig.cfg`, and builds the
-matching groups. The default exporter writes a zip below
-`Export/<BuildTarget>` and removes the temporary build directory after zipping.
+### Asset bundle mods
 
-Choose a `modName` that stays unique after removing spaces. The zip and its root
-folder use this name. Saved mod state uses the name, version and API version.
-A different `authorName` distinguishes builds, not installations.
+When you export mods from the same project as the Player, add `DefaultBundleNamePatchBuilder` to `customBuilders`, so built-in shader and script bundles do not collide with those of the Player.
 
-In a content directory, load a single sprite of a texture with
-`address[spriteName]`. Sprite atlases cannot be entries.
+## Load mods
 
-When exporting asset bundles from the same source project as the Player, add
-`DefaultBundleNamePatchBuilder` if built-in shader or MonoScript bundle names
-could collide with the Player's bundles.
-
-Custom builders derive from `Ceres.Resource.Editor.CustomBuilder`:
-
-```csharp
-using System.IO;
-using Ceres.Resource.Editor;
-
-public sealed class LicenseBuilder : CustomBuilder
-{
-    public override string Description => "Write package license metadata.";
-
-    public override void Build(ResourceExportContext context)
-    {
-        File.WriteAllText(
-            Path.Combine(context.BuildPath, "LICENSE.txt"),
-            "Project-owned license text");
-    }
-}
-```
-
-Cleanup runs in reverse builder order even when a later build step fails.
-
-## Runtime Loading
-
-Initialize the API once from project startup:
+Initialize the module once, before you load your main content:
 
 ```csharp
 using Ceres.Gameplay.Mod;
@@ -91,57 +46,22 @@ using Ceres.Gameplay.Mod;
 await ModAPI.Initialize(ModConfig.Get());
 ```
 
-`ModConfig.LoadingPath` defaults to `Mods` beside the application on desktop and
-in the Editor, and to `Application.persistentDataPath/Mods` on Android Players.
-The default loader:
+This looks for mods in `ModConfig.LoadingPath`:
 
-1. Creates the loading directory when it does not exist.
-2. Extracts every zip found below it and deletes the zip.
-3. Reads package `.cfg` metadata into `ModInfo`.
-4. Applies the stored `ModStatus`.
-5. Loads each enabled package directory through
-   `ResourceSystem.LoadCatalogAsync`.
+| Platform | Default path |
+| --- | --- |
+| Editor and desktop | `Mods` next to the application |
+| Android | `Application.persistentDataPath/Mods` |
 
-Initialize mods before loading your main content. For content directories, the
-main content takes priority over mods for shared assets and single-asset address
-lookups. To give Player content priority for shared assets, load it after mods.
+Every zip file found there is extracted and then deleted. Each enabled mod is loaded, and its assets are available by address.
 
-Asset bundle mods can load alongside content directories. Re-export mods with
-catalogs built before Addressables 4, as Addressables 4 cannot read them.
+If the mods and your main content are content directories and use the same address, the main content is used. Asset bundle mods can be used together with content directories. Mods whose catalogs were built with Addressables 3 or earlier must be exported again for Addressables 4.
 
-After initialization, `ModAPI.Initialized` reports readiness, `Refresh` signals
-state-list changes, and `GetAllInfos()` returns a copy of the discovered package
-metadata. The list includes disabled packages; deleted packages are removed
-from it.
+`ModAPI.GetAllInfos()` returns the installed mods, including disabled ones. `ModAPI.Refresh` tells you when the list changes.
 
-### API Validation
+## Enable, disable and delete mods
 
-`APIValidator` accepts a mod only when its parsed `apiVersion` exactly equals
-the configured API version. `ModLoader.LoadModAsync` applies that validator
-before loading one catalog.
-
-The current bulk `LoadAllModsAsync` path used by the default
-`ModAPI.Initialize` does not invoke `IModValidator`. Projects that require API
-validation for startup discovery must supply an `IModLoader` implementation
-that validates every package before calling `ResourceSystem.LoadCatalogAsync`.
-
-```csharp
-await ModAPI.Initialize(
-    ModConfig.Get(),
-    projectModLoader);
-```
-
-Validation covers version equality only. Package trust, signatures, dependency
-compatibility, and content policy belong to the project.
-
-## State Changes Apply on the Next Launch
-
-`EnabledMod` and `DeleteMod` update `ModConfig.States`; they do not unload a
-catalog that is already mounted. A disabled package stops loading on the next
-initialization. A package marked `Delete` is removed from disk when the next
-loader pass processes it.
-
-Persist state changes explicitly:
+Changes take effect the next time the game starts. Save the config to keep them:
 
 ```csharp
 ModAPI.EnabledMod(modInfo, isEnabled: false);
@@ -153,14 +73,22 @@ ModAPI.DeleteMod(modInfo);
 ModConfig.Get().Save();
 ```
 
-Do not call `DeleteModFromDisk` after initialization unless the project has
-already released every asset and catalog that may reference that directory.
+A deleted mod is removed from disk at the next start. Do not call `DeleteModFromDisk` while assets of the mod are still loaded.
 
-States are keyed by `ModInfo.FullName`, which combines mod name, mod version,
-and API version. Changing any of those values creates a different installed
-identity. During initialization, states whose identity is no longer present are
-removed from the in-memory config; save the config if that cleanup must persist.
+The state belongs to one combination of name, version and API version. A new version of a mod starts enabled again.
+
+## Check the API version
+
+`ModConfig.ApiVersion` is written into each mod. `ModLoader.LoadModAsync` loads a single mod only when its version equals the configured one.
+
+`ModAPI.Initialize` does **not** make this check with the default loader. To reject incompatible mods at startup, pass your own `IModLoader` that validates each mod before it calls `ResourceSystem.LoadCatalogAsync`:
+
+```csharp
+await ModAPI.Initialize(ModConfig.Get(), projectModLoader);
+```
+
+Ceres does not check signatures, trust or dependencies between mods.
 
 Related API: <xref:Ceres.Gameplay.Mod.ModAPI>,
-<xref:Ceres.Gameplay.Mod.ModLoader>, <xref:Ceres.Gameplay.Mod.ModConfig>, and
+<xref:Ceres.Gameplay.Mod.ModLoader>, <xref:Ceres.Gameplay.Mod.ModConfig> and
 <xref:Ceres.Gameplay.Mod.Editor.ModExportConfig>.

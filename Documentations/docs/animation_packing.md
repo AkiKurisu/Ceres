@@ -3,11 +3,12 @@
 Animation Packing stores text-serialized Unity `AnimationClip` assets as compact `.animbin` files.
 Unity imports them as ordinary `AnimationClip` assets, so they can be used by Animator Controllers,
 Animator Override Controllers, and AssetBundles without runtime integration.
+Play them from code with [Animation](./gameplay_animation.md).
 
 Packing preserves the complete animation data. It does not reduce keys, quantize values, or change
 animation quality.
 
-## Pack an Animation
+## Pack an animation
 
 1. Select a text-serialized `.anim` asset.
 2. Choose **Tools > Ceres > Animation > Pack**.
@@ -15,7 +16,7 @@ animation quality.
 
 The new asset can be assigned anywhere an `AnimationClip` is accepted.
 
-## Extract an Editable Copy
+## Extract an editable copy
 
 1. Select an `.animbin` asset.
 2. Choose **Tools > Ceres > Animation > Extract**.

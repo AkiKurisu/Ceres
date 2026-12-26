@@ -1,74 +1,52 @@
-# Ceres Architecture and Concepts
+# Architecture
 
-Ceres is a unified Unity framework that spans reusable runtime services, graph and visual scripting infrastructure, and gameplay systems. The package is organized into Core, Graph, Flow, and Gameplay layers.
+Ceres has four layers. Each one builds on the previous, and you can use only the layers you need.
 
-## Framework Layers
-
-| Layer | Assembly | Responsibility |
+| Layer | Assembly | Provides |
 | --- | --- | --- |
-| Core | `Ceres` | Events, scheduling, configuration, serialization, resources, data, content, pooling, tasks, and modules |
-| Graph | `Ceres.Graph` | Nodes, ports, variables, graph data, serialization, and editor-independent graph behavior |
-| Flow | `Ceres.Flow` | Event-driven execution, C# API exposure, debugging, hot reload, and generated runtime programs |
-| Gameplay | `Ceres.Gameplay` | Actor-based worlds, levels, animation, presentation, spatial queries, runtime content, and Flow integration |
-
-Dependencies point in one direction:
+| Core | `Ceres` | Events, scheduling, configs, data, resources and other services |
+| Graph | `Ceres.Graph` | Nodes, ports and variables that Flow is built on |
+| Flow | `Ceres.Flow` | Visual scripting that runs on your C# APIs |
+| Gameplay | `Ceres.Gameplay` | Worlds, Actors, levels and ready-made gameplay systems |
 
 ```text
 Ceres → Ceres.Graph → Ceres.Flow → Ceres.Gameplay
 ```
 
-Use the lowest layer that owns the capability you need. Core services do not depend on gameplay code, while Gameplay may expose its APIs to Flow.
+A lower layer never depends on a higher one. UI Toolkit controls live in the separate `Ceres.UIElements` assembly.
 
-## Core Services
+## Find a module
 
-Ceres Core provides the application-level building blocks shared by the rest of the framework. Start with [Events](./core_events.md), [Schedulers](./core_schedulers.md), [Configs](./core_configs.md), [Serialization](./core_serialization.md), [Resource](./core_resource.md), [Data Driven](./core_data_driven.md), [Content Pipeline](./core_content_pipeline.md), [Collections](./core_collections.md), [Reactive Integration](./core_reactive.md), [Pool](./core_pool.md), [Tasks](./core_tasks.md), and [Modules](./core_modules.md).
+| I want to | Start with |
+| --- | --- |
+| Script behavior visually | [Flow Quick Start](./flow_startup.md) |
+| Structure a scene around Actors and services | [Gameplay](./gameplay.md) |
+| Author items, characters or levels as rows | [Data Tables](./core_data_driven.md) |
+| Tune settings and expose console variables | [Configs](./core_configs.md) |
+| Translate the game | [Localization](./core_localization.md) |
+| Save player data | [Serialization](./core_serialization.md) |
+| Load assets by address | [Resource Loading](./core_resource.md) |
+| Build downloadable content or DLC | [Content Pipeline](./core_content_pipeline.md) |
+| Support mods | [Mods](./gameplay_mod.md) |
+| Send messages between systems | [Events](./core_events.md) |
+| Run delayed or repeated work | [Schedulers](./core_schedulers.md) |
+| Run code before the first scene loads | [Modules](./core_modules.md) |
+| Give players a settings screen | [Settings](./gameplay_settings.md) |
 
-## Graph Concepts
+## Graph model
 
-## Node
+Flow graphs use the types of the Graph layer:
 
-`CeresNode` is the logic and data container that forms a graph.
+| Type | Role |
+| --- | --- |
+| `CeresGraph` | Owns the nodes, variables and connections and runs them |
+| `CeresNode` | A unit of logic and its data |
+| `CeresPort<T>` | Receives a typed value from another node |
+| `NodePort` | Points to the node that runs next |
+| `SharedVariable` | A value shared between nodes and graphs. It can be edited outside the graph and has no connections |
 
-## Port
-
-`CeresPort` enables you to get data from other nodes.
-
-Ceres uses `CeresPort<T>` to receive typed data from another node. `NodePort` stores a `NodeReference` that can be resolved to a `CeresNode` at runtime.
-
-## Graph
-
-`CeresGraph` owns the nodes, variables, and connections and acts as the graph runtime.
-
-## Data
-
-Ceres serializes nodes, ports, and graphs into `CeresNodeData`, `CeresPortData`, and `CeresGraphData`, which contain the persisted data and metadata.
-
-## Variable
-
-`SharedVariable` is a data container that can be shared between nodes and graphs.
-
-Unlike a `CeresPort`, a `SharedVariable` can be edited outside the graph and does not contain connection data because it does not need to know where its value originates.
+Graphs are saved as `CeresGraphData`, which contains `CeresNodeData` and `CeresPortData`.
 
 ![Variables](../resources/images/variables.png)
 
-## Execution Path
-
-Nodes can be executed in two ways:
-
-**Forward:** the graph executes nodes in sequence.
-
-**Dependency:** the graph evaluates a node's data dependencies before executing that node.
-
-![ceres_concept_execution_path](../resources/images/ceres_concept_execution_path.png)
-
-In the example, `Log String` needs the `message` value. Because `Get message` is not part of the forward execution path, the graph treats it as a dependency and evaluates it before `Log String`.
-
-## Flow and Gameplay
-
-[Ceres Flow](./flow_concept.md) adds event-driven execution and exposes C# events and functions as strongly typed nodes. [Ceres Gameplay](./gameplay.md) builds on Core, Graph, and Flow to provide higher-level game architecture and ready-to-use systems.
-
-## Related guides
-
-- Follow the [Flow Quick Startup](./flow_startup.md) to create a visual script.
-- Read [Gameplay](./gameplay.md) to build on GameWorld, Actor, and the gameplay modules.
-- Explore [Code Generation](./ceres_codegen.md) to understand Ceres source generation.
+[Flow Concepts](./flow_concept.md) explains how these pieces run together.

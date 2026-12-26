@@ -1,31 +1,14 @@
-# Resource
+# Resource Loading
 
-Resource is an Addressables-based loading and export layer for Ceres projects.
-It keeps runtime code address-based, gives editor tooling for lightweight asset
-references, and provides a local remote-content export pipeline for packages that
-are loaded through an external Addressables catalog.
+`ResourceSystem` loads assets by Addressables address. It returns handles that work with UniTask, and it can also load content that is delivered outside the Player.
 
-## Overview
+| Type | Purpose |
+| --- | --- |
+| `ResourceSystem` | Loads, instantiates and releases assets, and loads external catalogs |
+| `ResourceHandle<T>` | Tracks one load. Await it to get the asset and release it when you are done |
+| `SoftAssetReference<T>` | An Inspector field that stores an address instead of a direct reference |
 
-The Resource module has four main parts:
-
-- `ResourceSystem` wraps Addressables loading, instantiation, catalog loading,
-  and release calls.
-- `ResourceHandle<T>` is a lightweight handle around Addressables
-  `AsyncOperationHandle<T>` with UniTask await support.
-- `SoftAssetReference<T>` stores an address for runtime loading while keeping
-  editor-only GUID data to make inspector workflows fast and stable.
-- `ResourceExporter` builds selected Addressable groups into a self-contained
-  local remote package that can later be mounted with `ResourceSystem.LoadCatalog`
-  or `ResourceSystem.LoadCatalogAsync`.
-
-For projects whose authoritative content source is not persistent Addressable
-groups, see [Content Pipeline](./core_content_pipeline.md). It builds a dependency graph
-from project-defined scopes, creates transient Addressables settings, supports
-validated scoped updates, and can mount the same graph through AssetDatabase in
-Editor Play Mode.
-
-## Runtime Loading
+## Load assets
 
 Load by Addressables address and release the returned handle when the asset is no
 longer needed.
@@ -112,7 +95,7 @@ catch (InvalidResourceRequestException exception)
 }
 ```
 
-## Handle Lifetime
+## Handle lifetime
 
 `ResourceHandle` and `ResourceHandle<T>` are value types. A default handle or a
 released handle is invalid, so calling `ResourceSystem.Release` on an invalid
@@ -141,9 +124,9 @@ TextAsset text = await handle;
 
 ## SoftAssetReference
 
-`SoftAssetReference<T>` is a serializable reference that uses only the Addressable
-address at runtime. In the Unity Editor it also stores a GUID and lock state to
-support fast object-field lookup and validation.
+`SoftAssetReference<T>` is a serializable field that stores the address of an
+asset. The asset is not loaded with the object that references it. In the Editor
+the field also stores a GUID, so you can assign it like an ordinary object field.
 
 ```csharp
 using Ceres.Resource;
@@ -174,7 +157,7 @@ public sealed class CharacterPortrait : MonoBehaviour
 do not start duplicate requests. After the returned handle is released, the
 cached handle becomes invalid and the next `LoadAsync()` call can load again.
 
-In the inspector, dragging an unmanaged asset into a `SoftAssetReference` field
+In the Inspector, dragging an asset that is not addressable yet into a `SoftAssetReference` field
 will add it to Addressables. If no custom address formatter is configured, the
 asset path is used as the address.
 
@@ -206,16 +189,9 @@ public sealed class CharacterDefinition : ScriptableObject
 }
 ```
 
-## Dynamic Catalog Loading
+## Load external catalogs
 
-`ResourceSystem.LoadCatalog(path)` and `ResourceSystem.LoadCatalogAsync(path)`
-load an external Addressables catalog. `path` can point to either the catalog
-file or the package directory that contains `catalog` plus the platform catalog
-extension returned by `ResourceSystem.GetCatalogExtension()`.
-
-Catalogs produced by Ceres use `{DYNAMIC_LOCAL_PATH}` in bundle locations.
-During catalog loading, Resource replaces that placeholder with the directory
-that contains the catalog and normalizes path separators.
+`ResourceSystem.LoadCatalogAsync` adds the content of a folder outside the Player, such as DLC or a mod. Its assets can then be loaded by address like any other. `LoadCatalog` is the synchronous version.
 
 ```csharp
 using Ceres.Resource;
@@ -231,12 +207,11 @@ public sealed class RemoteContentBootstrap : MonoBehaviour
         bool loaded = await ResourceSystem.LoadCatalogAsync(packageDirectory);
         if (!loaded)
         {
-            Debug.LogError($"Failed to load remote content catalog: {packageDirectory}");
+            Debug.LogError($"Failed to load content: {packageDirectory}");
             return;
         }
 
         _heroHandle = ResourceSystem.LoadAssetAsync<GameObject>("Characters/Hero");
-
         GameObject prefab = await _heroHandle;
 
         // Use prefab here.
@@ -249,78 +224,21 @@ public sealed class RemoteContentBootstrap : MonoBehaviour
 }
 ```
 
-Extract zipped packages before calling `LoadCatalogAsync`. Pass the directory
-containing `content-version.json` for a [content directory](./core_content_pipeline.md#building-a-package).
-For asset bundles, pass the directory or catalog path. Keep `catalog.bin` or
-`catalog.json`, the matching `catalog.hash` and every referenced bundle together.
+What the folder must contain depends on how the content was built:
 
-`LoadCatalogAsync` returns `false` when the catalog file cannot be found or when
-Addressables fails to load it. Treat that result as a hard stop before resolving
-assets from the remote package.
+| Content | Files |
+| --- | --- |
+| Asset bundles | `catalog.bin` or `catalog.json`, the matching `catalog.hash` and every bundle, all in one folder |
+| [Content directory](./content_pipeline_directory.md#load-a-content-directory) | `content-version.json`, `catalog.bin` and the archives |
 
-## Editor Export Pipeline
+- Extract zipped packages first.
+- Keep asset bundle folders writable, because loading a catalog updates the bundle paths stored in it.
+- `LoadCatalogAsync` returns `false` and logs an error when the catalog is missing or cannot be loaded. Do not load assets of the package in that case.
 
-Resource export is editor-only and lives in the `Ceres.Resource.Editor`
-namespace. Ceres provides the code-level exporter primitives but does not provide
-a profile asset or a built-in editor window. Projects own their build settings
-and user-facing orchestration.
+## Create the content
 
-Create a `ResourceExportContext` and pass the builders that should participate in
-the pipeline. The Addressables builder temporarily includes the selected groups,
-writes bundle locations with `{DYNAMIC_LOCAL_PATH}`, restores settings in
-cleanup, and postprocesses the catalog so the package can be loaded locally.
+- [Exporting Groups](./resource_export.md) exports selected Addressables groups.
+- [Content Pipeline](./core_content_pipeline.md) builds content that your project describes in code, with shared dependencies and updates.
+- [Mods](./gameplay_mod.md) exports mod packages from an Editor window.
 
-```csharp
-#if UNITY_EDITOR
-using Ceres.Resource.Editor;
-using UnityEditor.AddressableAssets.Settings;
-
-public static class CustomResourceExport
-{
-    public static bool ExportCharacterGroups()
-    {
-        var context = new ResourceExportContext
-        {
-            Name = "Characters",
-            AssetGroupFilter = IsCharacterGroup
-        };
-
-        return ResourceExporter
-            .CreateFromContext(context, new IResourceBuilder[]
-            {
-                new AddressableAssetBuilder(),
-                new DefaultBundleNamePatchBuilder()
-            })
-            .Export();
-    }
-
-    private static bool IsCharacterGroup(AddressableAssetGroup group)
-    {
-        return group && group.Name.StartsWith("Characters");
-    }
-}
-#endif
-```
-
-Exporting groups as a content directory requires Unity 6.6 or later, Addressables
-4.2 or later and binary catalogs. Omit `AddressableAssetBuilder` and the bundle
-name builders when `UseContentDirectory` is true:
-
-```csharp
-var options = new ResourceExportOptions
-{
-    UseContentDirectory = ResourceExporter.SupportsContentDirectory
-};
-```
-
-Without an `AssetGroupFilter`, the exporter uses each group's **Include in Build**
-setting. An explicit filter replaces that setting, so you can select groups
-excluded from the Player build. Folder keys, child addresses and labels follow
-the active group schema.
-
-`ResourceExportContext.Id` identifies the package, and defaults to its name. Use a
-different one for every package that is loaded together.
-
-The exporter does not deploy files to any runtime folder automatically. The game
-or developer tooling must copy the complete package contents to the directory
-that will be passed to `ResourceSystem.LoadCatalogAsync`.
+Related API: <xref:Ceres.Resource.ResourceSystem>.

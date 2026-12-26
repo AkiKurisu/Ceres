@@ -1,12 +1,35 @@
 # Code Generation
 
-This guide covers event bridging, function registration, and generating graph runtimes.
+Ceres generates code in three places. The first two always work in the background, and the third is an option for each graph.
+
+| Feature | What it does |
+| --- | --- |
+| [IL Post Process](#il-post-process) | Connects `[ImplementableEvent]` methods to the graph |
+| [Source Generator](#source-generator) | Registers functions, events and graph containers |
+| [Generated C# Runtime](#generated-c-runtime) | Runs a whole graph as C# |
+
+## Generated C# Runtime
+
+Generated C# Runtime turns a graph into a C# class. Use it for graphs that run often or need the best performance in IL2CPP builds. You can keep editing the graph as usual.
+
+1. Open the graph and turn on **Generated C# Runtime** in the Graph Inspector on the right.
+2. Click **Generate C# Runtime**.
+3. Generate again after you change the graph.
+
+To generate several graphs at once, use **Tools > Ceres > Flow > Generate C# Runtime** and choose **Selected Assets**, **Selected Objects** or **All Enabled Assets**.
+
+The files are written to `Assets/Ceres.Generated`.
+
+| Generated code is | In the Editor | In a build |
+| --- | --- | --- |
+| Up to date | Used | Used |
+| Missing or outdated | The normal graph runs instead | The build fails |
+
+Custom nodes need a generator. See [Support generated C#](./flow_custom_node.md#support-generated-c).
 
 ## IL Post Process
 
-IL Post Process (ILPP) will inject IL to execute event into user's [ImplementableEvent](./flow_executable_event.md#implementable-event) method body.
-
-Below is the code decompiled using `dnspy`.
+Ceres adds a call to the graph at the start of each [`[ImplementableEvent]`](./flow_executable_event.md#implementable-event) method when it compiles. The rest of the method runs as well:
 
 ```csharp
 [ImplementableEvent, ExecutableFunction]
@@ -16,90 +39,39 @@ public void ExecuteTest(string data)
 }
 ```
 
-![](../resources/images/flow_ilpp_bridge.png)
+![The compiled method](../resources/images/flow_ilpp_bridge.png)
 
-If you want to customize the timing for calling bridge methods, you can add bridge method explicitly as shown below.
+To decide yourself when the graph runs, call `this.ProcessEvent()` in the method. Ceres then adds nothing:
 
 ```csharp
 [ImplementableEvent]
 public void Test()
 {
-    var stopWatch = new Stopwatch();
-    stopWatch.Start();
+    var stopwatch = System.Diagnostics.Stopwatch.StartNew();
     this.ProcessEvent();
-    stopWatch.Stop(); 
-    Debug.Log($"{nameof(Test)} used: {stopWatch.ElapsedMilliseconds}ms");
+    Debug.Log($"{nameof(Test)} used: {stopwatch.ElapsedMilliseconds}ms");
 }
 ```
 
-Recommended to use the newest version of Rider to view the IL code after ILPP directly.
+Recent versions of Rider can show the compiled IL directly.
 
 ![View IL](../resources/images/rider_il.png)
 
 ## Source Generator
 
-In [executable function part](./flow_executable_function.md#executable-function), it is mentioned that source generator will register static methods to improve runtime performance.
-
-The following shows what SourceGenerator does.
-
-Source code:
-
-```csharp
-/// <summary>
-/// Executable function library for ceres
-/// </summary>
-[CeresGroup("Ceres")]
-public partial class CeresExecutableLibrary: ExecutableFunctionLibrary
-{
-    [ExecutableFunction, CeresLabel("Set LogLevel")]
-    public static void Flow_SetLogLevel(LogType logType)
-    {
-        CeresAPI.LogLevel = logType;
-    }
-    
-    [ExecutableFunction(ExecuteInDependency = true), CeresLabel("Get LogLevel")]
-    public static LogType Flow_GetLogLevel()
-    {
-        return CeresAPI.LogLevel;
-    }
-}
-```
-
-Generated code:
+For each [function library](./flow_function_library.md), Ceres generates code that registers the functions as function pointers, so calling them needs no reflection:
 
 ```csharp
 [CompilerGenerated]
-public partial class CeresExecutableLibrary
+public partial class GameplayFunctionLibrary
 {
     protected override unsafe void CollectExecutableFunctions()
-    {                
-        RegisterExecutableFunction<CeresExecutableLibrary>(nameof(Flow_SetLogLevel), 1, (delegate* <LogType, void>)&Flow_SetLogLevel);                
-        RegisterExecutableFunction<CeresExecutableLibrary>(nameof(Flow_GetLogLevel), 0, (delegate* <LogType>)&Flow_GetLogLevel);
+    {
+        RegisterExecutableFunctionPtr<GameplayFunctionLibrary>(
+            nameof(Flow_CalculateDistance), 2,
+            (delegate* <Vector3, Vector3, float>)&Flow_CalculateDistance);
     }
 }
 ```
 
-## Generated C# Runtime
-
-Generated C# Runtime compiles enabled Flow graphs into C# runtime programs. Use it when a graph needs generated execution, including production or IL2CPP builds.
-
-Enable it from the Flow Graph Editor right-side Graph Inspector: turn on `Generated C# Runtime`, then click `Generate C# Runtime`.
-
-You can also use menu commands:
-
-- `Tools/Ceres/Flow/Generate C# Runtime/Selected Assets`
-- `Tools/Ceres/Flow/Generate C# Runtime/Selected Objects`
-- `Tools/Ceres/Flow/Generate C# Runtime/All Enabled Assets`
-
-Generated sources are written to `Assets/Ceres.Generated`. Flow program files use the `FlowProgram_*.generated.cs` pattern, and a shared registry file maps generated program ids to their factories.
-
-In Editor, missing or stale generated runtime can fall back to the normal graph runtime. In Build, an enabled graph with missing, stale, or unsupported generated runtime fails validation.
-
-Custom Flow nodes must provide an editor codegen handler before they can be used by Generated C# Runtime.
-
-## Next Steps
-
-- Learn about [Function Library](./flow_function_library.md) for detailed explanation of source generator usage
-- Explore [Executable Functions](./flow_executable_function.md) for using executable functions in Flow
-- Check [Ceres Code Generation](./ceres_codegen.md) for core library code generation
-- See [Executable Events](./flow_executable_event.md) for ILPP usage with events
+The generator needs the class to be `partial` and inside a namespace. [Source Generators](./ceres_codegen.md) lists all generators in Ceres.

@@ -41,7 +41,7 @@ The next capture or component destruction releases it. In the Editor, the tool
 releases the texture immediately after saving, so do not use this method as a
 persistent asset store.
 
-## Low-level Camera Capture
+## Low-level camera capture
 
 The synchronous API performs one manual render with the source camera's
 rendering settings. It reads back in the format corresponding to the requested
@@ -97,7 +97,7 @@ capture outside Play mode does not depend on view repaint.
 For an existing `RenderTexture`, `ToTexture2D` performs a synchronous readback
 and `ToTexture2DAsync` uses `AsyncGPUReadback`.
 
-## Screen Capture
+## Screen capture
 
 `CaptureScreenShotFromScreen()` reads the active screen and must be called at
 the end of a rendered frame. `CaptureScreenshotAsync(Action<Texture2D>)`
@@ -136,7 +136,7 @@ The destination must exist before the call and remains owned by the caller.
 Keep the returned handler alive through readback, then dispose it. It owns
 temporary capture state, not the destination texture.
 
-## Gallery Output
+## Gallery output
 
 `GalleryUtility.SavePngToGallery` accepts PNG bytes and an optional filename.
 Without a filename it generates a timestamped `Capture-*.png` name.

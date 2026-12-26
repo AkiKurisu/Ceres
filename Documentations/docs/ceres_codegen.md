@@ -1,42 +1,24 @@
-# Code Generation in Ceres
+# Source Generators
 
-Ceres uses source generation and IL post-processing to remove repetitive container code and generate typed Flow execution paths.
+Ceres writes repetitive code for you when your project compiles. Mark a type as shown below, and the generated members become available.
 
-## Source Generator
+| You write | Ceres generates | Guide |
+| --- | --- | --- |
+| A `partial` class derived from `ExecutableFunctionLibrary` | Registration of its functions for Flow | [Function Libraries](./flow_function_library.md) |
+| A class with `[ExecutableEvent]` | Flow nodes for the event | [Executable Events](./flow_executable_event.md#custom-event) |
+| A `partial` class with `[GenerateFlow]` | The code that lets the class own a Flow graph | [Graph Containers](./flow_runtime_architecture.md#use-your-own-base-class) |
+| A `partial` event class | A `Create` method that fills the event | [Events](./core_events.md) |
+| A Data Table row class | Fast reading and writing of its rows | [Data Tables](./core_data_driven.md) |
+| A UI Toolkit view with element attributes | Queries for its elements | [UI Toolkit Preview](./ui_toolkit_preview.md) |
 
-Flow uses `IFlowGraphContainer` so Unity objects can host visual scripting without sharing a common component base class.
+Put the first three inside a namespace. They do not work for classes in the global namespace.
 
-To reduce duplication of code, `Ceres.Flow.SourceGenerator` analyzes partial classes annotated with `GenerateFlowAttribute`.
-And their implementation will be done by generator.
+Flow can also turn whole graphs into C#. See [Generated C# Runtime](./flow_codegen.md#generated-c-runtime).
 
-For more details, see [Code Generation in Flow](./flow_codegen.md#source-generator).
+## Rebuild the generators
 
-## Generated C# Runtime
+You only need this when you change the generators themselves. Install the .NET SDK and run this command in `Packages/com.kurisu.ceres/Runtime/SourceGenerators/Source~`:
 
-Generated C# Runtime is a Flow graph runtime mode. It generates graph execution into C# program files, instead of generating partial C# container code.
-
-Use it for hot Flow graphs when you want generated event dispatch, typed data slots, and cached invokers while keeping the normal graph runtime as the disabled or Editor fallback path.
-
-For more details, see [Code Generation in Flow](./flow_codegen.md#generated-c-runtime).
-
-## ILPP
-
-Ceres graph use ILPP to emit IL for initialization logic of `CeresNode` to enhance runtime performance.
-
-In Flow we use ILPP to emit IL for methods annotated with `ImplementableEventAttribute` that let you execute graph event in C#.
-
-For more details, see [Code Generation in Flow](./flow_codegen.md#il-post-process).
-
-## Build the source generators
-
-The analyzer DLLs are built outside Unity with the .NET SDK. Run the following command from `Packages/com.kurisu.ceres/Runtime/SourceGenerators/Source~`:
-
-`dotnet publish -c Release`
-
-The `Ceres.SourceGenerators.sln` solution contains the Core, Graph, and Flow generator projects. Use the `Debug` configuration when attaching a debugger to generator development.
-
-## Related guides
-
-- Learn about [Flow Code Generation](./flow_codegen.md#generated-c-runtime) for Generated C# Runtime details
-- Explore [Function Library](./flow_function_library.md) to see source generator in action
-- Check [Ceres Concept](./ceres_concept.md) for understanding Ceres core architecture
+```text
+dotnet publish -c Release
+```

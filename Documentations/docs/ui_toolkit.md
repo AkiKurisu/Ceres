@@ -70,3 +70,6 @@ Use the same binding in the production `UIDocument` and the preview provider.
 See [UI Toolkit Preview](./ui_toolkit_preview.md) for generated element queries,
 subscription ownership, deterministic fixtures, and automation. The preview
 window also contains the **Ceres Neutral · Buttons** component catalog.
+
+For a player settings screen, bind your controls with the
+[Settings Window](./settings_window.md).

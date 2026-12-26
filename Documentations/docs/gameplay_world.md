@@ -170,9 +170,9 @@ Positions, rotations, and active state are refreshed during the subsystem tick. 
 - Actors register in `Awake`; do not expect a valid handle from an earlier Unity callback.
 - A query snapshot is independent native memory and must be disposed by its caller.
 
-## Related documentation
+## Related guides
 
 - [Actor Flow](./gameplay_flow.md) for graph-backed Actor behavior
-- [Level](./gameplay_level.md) for world lifetime across scene transitions
+- [Levels](./gameplay_level.md) for world lifetime across scene transitions
 - [Collections](./core_collections.md) for the sparse storage behind Actor handles
-- [AI and Spatial Queries](./gameplay_ai.md) for consumers of actor query snapshots
+- [AI Spatial Queries](./gameplay_ai.md) for consumers of actor query snapshots

@@ -104,7 +104,7 @@ sequence.Run();
 - Do not retain or reuse a pooled task after it completes. Store durable result data outside the task before completion if another system needs it.
 - Application code calls `Run()`; `TaskRunner` is an internal implementation detail and is created automatically.
 
-## Related documentation
+## Related guides
 
 - [Events](./core_events.md) for completion-event routing
 - [Schedulers](./core_schedulers.md) for callback-based delays without a task state machine

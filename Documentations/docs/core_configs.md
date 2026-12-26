@@ -6,10 +6,10 @@ files all enter the same provider pipeline.
 
 Use it for settings that must be available before scene content loads or must be
 overridden without replacing an entire configuration file. It is not a general
-asset database; use ScriptableObjects or Data Tables for authored content with
+asset database; use ScriptableObjects or [Data Tables](./core_data_driven.md) for authored content with
 Unity object references.
 
-## Define and Read a Config
+## Define and read a config
 
 Derive from `Config<TConfig>` and optionally assign a two-part path with
 `ConfigPath`. The first part selects the file and the second part selects the
@@ -42,7 +42,7 @@ and the file key is `Game.cfg`.
 `Config<TConfig>.Get()` returns a shared cached instance. If no provider contains
 the requested entry, Ceres creates `new TConfig()` and caches it.
 
-## Providers and Precedence
+## Providers and precedence
 
 `ConfigSystem` asks registered `IConfigFileProvider` instances for the same
 `ConfigFileLocation`, then merges the resulting `IConfigFile` values. Providers
@@ -90,7 +90,7 @@ config caches. Register providers during startup, before calling `Get()`.
 persistent data. `GetProjectConfigFile(location)` skips the persistent provider
 and rebuilds the project-only view without using the merged-file cache.
 
-## Save Runtime Overrides
+## Save runtime overrides
 
 Calling `Save()` writes the current config entry through
 `ConfigsModule.PersistentSerializer`:
@@ -128,7 +128,7 @@ The persistent stream formatter is selected in **Project Settings > Ceres**.
 Changing `ConfigsModule.ConfigSerializer` resets the persistent serializer and
 clears the config caches.
 
-## Live Config Variables
+## Live config variables
 
 `ConfigVariableAttribute` exposes an instance field or read-write property to
 the runtime variable registry. Supported value types are `int`, `float`, `bool`,
@@ -172,7 +172,7 @@ provide the read-side registry API.
 
 ![Console Variables](../resources/images/console_variables.png)
 
-## Build and Storage Contract
+## Build and storage contract
 
 The Editor stores project configuration as text `.cfg` files. Before a Player
 build, Ceres exports the project files to `StreamingAssets/Configs`; platforms
@@ -182,6 +182,12 @@ runtime extracts the archive before modules are initialized.
 Persistent configuration is stored below `SaveUtility.SavePath/Configs`. Treat
 the generated streaming files and persistent files as implementation data; use
 the config APIs instead of editing them while the application is running.
+
+## Related guides
+
+- [Settings](./gameplay_settings.md) for letting players change config values
+- [Serialization](./core_serialization.md) for save files
+- [Modules](./core_modules.md) for the order of startup work
 
 Related API: <xref:Ceres.Configs.Config%601>, <xref:Ceres.Configs.ConfigSystem>,
 <xref:Ceres.Configs.IConfigFileProvider>, and

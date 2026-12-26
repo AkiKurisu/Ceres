@@ -1,34 +1,42 @@
 # Flow Concepts
 
-Ceres Flow is an event-driven visual scripting layer built on the typed Ceres Graph model. A Flow graph starts execution from an event, calls C# functions through nodes, and runs inside a container that owns its runtime lifetime.
-
-Read [Ceres Architecture and Concepts](./ceres_concept.md) first if you need the dependency boundary between Core, Graph, Flow, and Gameplay.
+Flow is a visual scripting system that runs on your C# code. A graph starts from an event, calls functions through nodes, and belongs to a Unity object.
 
 ## Events
 
-An event is an entry point into an execution chain and may provide typed input values. Events can be declared by the graph or exposed from C#.
+An event starts a chain of nodes and can pass values to it.
 
 ![Flow events](../resources/images/flow_events.png)
 
-Use [Executable Events](./flow_executable_event.md) to expose C# delegates or implementable methods. Graph-local behavior can use custom events without adding a C# declaration.
+You can create events in the graph or expose them from C#. See [Executable Events](./flow_executable_event.md).
 
 ## Functions
 
-Function nodes call typed C# APIs. Ceres generates nodes for supported executable functions and function libraries, so graph ports follow the method's parameter and return types.
+A function node calls a C# method. Its ports match the parameters and the return type of the method. Expose your own methods with:
 
-Use [Executable Functions](./flow_executable_function.md) for instance APIs and [Function Libraries](./flow_function_library.md) for shared static APIs.
+- [Executable Functions](./flow_executable_function.md) for methods of an object.
+- [Function Libraries](./flow_function_library.md) for static methods.
+- [Graph Functions](./flow_graph_function.md) for logic that you build as a graph.
+
+Ceres also includes [built-in nodes](./flow_builtin_nodes.md) for control flow, math and common Unity APIs.
 
 ## Containers
 
-Every runtime Flow graph belongs to an `IFlowGraphContainer`. A container supplies the graph instance, execution context, and lifetime. It can be a custom `MonoBehaviour` or one of the container bases provided by Ceres.
+Every graph belongs to a container, such as a component or a ScriptableObject. The container stores the graph, and graph nodes can call its methods. [Graph Containers](./flow_runtime_architecture.md) helps you choose one.
 
-[Runtime Architecture](./flow_runtime_architecture.md) describes the available container models and how graph assets become runtime instances.
+## Execution order
 
-## Execution model
+Nodes run in two ways:
 
-Flow combines two paths:
+- **Forward:** nodes connected by execution ports run one after another.
+- **Dependency:** when a node needs an input value, the node that supplies the value runs first.
 
-- Forward execution connects event and function nodes in the order they should run.
-- Data dependencies are evaluated when an executing node needs an input value.
+![Forward and dependency execution](../resources/images/ceres_concept_execution_path.png)
 
-Start with [Quick Start](./flow_startup.md), then use [Code Generation](./flow_codegen.md) when a graph needs generated C# execution for a production or IL2CPP build.
+Here `Log String` needs the `message` value. `Get message` has no execution connection, so it is evaluated just before `Log String`.
+
+## Next steps
+
+- [Quick Start](./flow_startup.md) builds a first graph.
+- [Debugging](./flow_debugging.md) shows how to step through a running graph.
+- [Code Generation](./flow_codegen.md) turns a finished graph into C#.
