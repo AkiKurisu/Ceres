@@ -1,42 +1,44 @@
 <div align="center">
 
+![Ceres: write it in C#, wire it in a graph](./Documentations/resources/images/ceres_banner.png)
+
 [![Release](https://img.shields.io/github/v/release/AkiKurisu/Ceres)](https://github.com/AkiKurisu/Ceres/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Zhihu](https://img.shields.io/badge/知乎-AkiKurisu-0084ff?style=flat-square)](https://www.zhihu.com/people/akikurisu)
 [![Bilibili](https://img.shields.io/badge/Bilibili-爱姬Kurisu-00A1D6?style=flat-square)](https://space.bilibili.com/20472331)
 
-![banner](./Documentations/resources/images/ceres_banner.png)
+Ceres is a gameplay framework for Unity. Your C# methods and events become nodes<br>that you connect, debug and hot reload. Finished graphs generate C# for IL2CPP builds.
 
-Ceres is my personal Unity framework designed with visual scripting and flexible workflows.
-
-> Ceres began with my indie games and student projects rather than commercial development, and I have kept evolving it since my student days into the foundation of my Unity projects. I hope you like it.
+**[Quick Start](https://akikurisu.github.io/Ceres/docs/flow_startup.html)** · **[Documentation](https://akikurisu.github.io/Ceres/)** · **[Scripting API](https://akikurisu.github.io/Ceres/api/Ceres.html)**
 
 </div>
 
-## Why Ceres?
+> Ceres began with my indie games and student projects rather than commercial development, and I have kept evolving it since my student days into the foundation of my Unity projects. I hope you like it.
 
-Ceres is a C#-first Unity framework: write systems in C#, compose and iterate them in visual scripting, and ship generated C# where performance matters.
+## More than a graph
 
-![Ceres architecture](./Documentations/resources/images/ceres_architecture.svg)
+![Actors and world services, typed data tables, game content with DLC and mods, and settings for players](./Documentations/resources/images/ceres_features.png)
 
-- **C#-first visual scripting:** expose C# APIs to Flow graphs, debug and hot-reload them, and generate C# for IL2CPP builds.
-- **Actor-based gameplay:** a lightweight world of Actors, Components and lifecycle-managed services that projects extend.
-- **Data-driven iteration:** typed data tables and layered configs, tunable live through console variables.
-- **Production pipeline:** repeatable Addressables content builds, incremental updates and packages mounted at runtime.
+Use only the parts you need:
+
+- **[Flow](https://akikurisu.github.io/Ceres/docs/flow_concept.html):** visual scripting on top of your C# APIs
+- **[Gameplay](https://akikurisu.github.io/Ceres/docs/gameplay.html):** worlds, Actors, levels, animation, audio and graphics
+- **[Data](https://akikurisu.github.io/Ceres/docs/core_data_driven.html):** data tables, configs, localization and save files
+- **[Content](https://akikurisu.github.io/Ceres/docs/core_content_pipeline.html):** Addressables builds, updates, DLC and [mods](https://akikurisu.github.io/Ceres/docs/gameplay_mod.html)
+- **[Runtime services](https://akikurisu.github.io/Ceres/docs/core_events.html):** events, schedulers, tasks and pools
+- **[UI](https://akikurisu.github.io/Ceres/docs/ui_toolkit.html):** UI Toolkit controls and a [settings window](https://akikurisu.github.io/Ceres/docs/settings_window.html)
 
 ## Install
 
-Ceres requires Unity 2022.3 LTS or later and is developed on Unity 6.
+Ceres requires Unity 2022.3 LTS or later.
 
-1. In **Window > Package Manager**, choose **+ > Add package from git URL** and add [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity):
+1. Add [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity) from its git URL in Package Manager, then install `R3` version `1.3.0` from **NuGet > Manage NuGet Packages**:
 
    ```text
    https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity
    ```
 
-2. Open **NuGet > Manage NuGet Packages** and install `R3` version `1.3.0`.
-
-3. Add UniTask and Ceres to `Packages/manifest.json`:
+2. Add UniTask and Ceres to `Packages/manifest.json`:
 
    ```json
    "dependencies": {
@@ -45,27 +47,7 @@ Ceres requires Unity 2022.3 LTS or later and is developed on Unity 6.
    }
    ```
 
-[Installation](https://akikurisu.github.io/Ceres/docs/getting_started.html) covers pinning a version and assembly references.
-
-## Get Started
-
-- [Quick Start](https://akikurisu.github.io/Ceres/docs/flow_startup.html): build your first Flow graph in a few minutes.
-- [Architecture](https://akikurisu.github.io/Ceres/docs/ceres_concept.html): see what each layer provides and which one you need.
-- [Agent Plugin](https://akikurisu.github.io/Ceres/docs/agent_plugin.html): help Codex or DotCraft work with Ceres.
-- [Documentation](https://akikurisu.github.io/Ceres/) and [Scripting API](https://akikurisu.github.io/Ceres/api/Ceres.html).
-
-## Modules
-
-![Flow](./Documentations/resources/images/ceres_flow.png)
-
-| Module | What it gives you |
-| --- | --- |
-| [Flow](https://akikurisu.github.io/Ceres/docs/flow_concept.html) | Event-driven visual scripting on top of your C# APIs, with debugging, hot reload and C# generation |
-| [Gameplay](https://akikurisu.github.io/Ceres/docs/gameplay.html) | Worlds, Actors, levels, animation, audio, graphics, capture and mods |
-| [Data](https://akikurisu.github.io/Ceres/docs/core_data_driven.html) | Data Tables, layered configs, localization and save files |
-| [Content](https://akikurisu.github.io/Ceres/docs/core_content_pipeline.html) | Addressables loading, content builds, updates and standalone packages |
-| [Runtime services](https://akikurisu.github.io/Ceres/docs/core_events.html) | Events, schedulers, tasks, pools and startup modules |
-| [UI](https://akikurisu.github.io/Ceres/docs/ui_toolkit.html) | UI Toolkit controls, Editor preview and a player settings window |
+See [Installation](https://akikurisu.github.io/Ceres/docs/getting_started.html) for fixed versions and assembly references. The [Agent Plugin](https://akikurisu.github.io/Ceres/docs/agent_plugin.html) helps Codex or DotCraft work with Ceres.
 
 ## Ecosystem
 
