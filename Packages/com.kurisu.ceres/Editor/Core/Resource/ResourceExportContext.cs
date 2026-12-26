@@ -14,6 +14,11 @@ namespace Ceres.Resource.Editor
         public string Name { get; set; }
         
         /// <summary>
+        /// Stable identity of the exported content, <see cref="Name"/> by default. Contents loaded together need different ones.
+        /// </summary>
+        public string Id { get; set; }
+
+        /// <summary>
         /// Export destination directory.
         /// </summary>
         public string BuildPath { get; set; }

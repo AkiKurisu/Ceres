@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1.2 |
+| Version | 1.2.2 |
 | Status | Living |
-| Date | 2026-12-25 |
+| Date | 2026-12-26 |
 
 This specification owns the content build and release lifecycle contract.
 For setup, public APIs and examples, use the
@@ -119,8 +119,33 @@ installation can be moved as a whole. A mounted directory stays on its version f
 the session, and selecting another version requires a restart. When several mounted
 directories contain the same asset, the one mounted last supplies it to direct
 loads, while dependencies come from the directory that refers to them. The project
-therefore mounts its main content last, and registering a catalog first mounts the
-content that the Player contains.
+therefore mounts its main content last, and registering its catalog first mounts
+the content that the Player contains.
+
+## Packages
+
+A package is content that is installed on its own, such as a mod or an exported
+character. It is one self-contained folder with a single version and has no
+updates. Its identity comes from its owner, not from the build channel, so packages
+and the main content of one project can be loaded together. Building a package does
+not change the current version of any channel. Rebuilding replaces the generated
+content and preserves unrelated files in the package.
+
+Group exports follow each group's build inclusion setting unless the caller
+selects the groups explicitly. Exporting a content directory reads existing
+groups without creating them or changing their settings. Exported keys honor
+the active group's settings for folder access, child addresses and labels.
+
+The project loads packages before its main content so that the main directory
+supplies shared assets. For a single asset of a given type, the main catalog
+takes precedence over package catalogs at the same address, even for distinct
+assets. Queries for all matches still combine results across catalogs.
+
+Loading a package does not mount the content that the Player contains. That
+content therefore also keeps priority for shared assets unless the project
+already used it before the package was loaded.
+
+Packages that contain asset bundles still load where the engine can read them.
 
 ## Artifacts, Releases and Storage
 

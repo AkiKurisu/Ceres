@@ -7,6 +7,7 @@ using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Build;
 using UnityEditor.AddressableAssets.Settings;
 #if CERES_ADDRESSABLES_4_OR_NEWER
+using Ceres.ContentPipeline;
 using UnityEngine.AddressableAssets.ResourceProviders;
 #endif
 
@@ -57,6 +58,16 @@ namespace Ceres.Resource.Editor
             return exporter;
         }
         
+        /// <summary>
+        /// Whether this project can export Addressables groups as a content directory.
+        /// </summary>
+        public static bool SupportsContentDirectory =>
+#if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_2_OR_NEWER && !ENABLE_JSON_CATALOG
+            true;
+#else
+            false;
+#endif
+
         private static string CreateBuildPath(string outputRoot, string modName)
         {
             var targetPath = Path.Combine(outputRoot, EditorUserBuildSettings.activeBuildTarget.ToString());
@@ -156,6 +167,12 @@ namespace Ceres.Resource.Editor
                     builder.Build(_context);
                 }
 
+                if (_options.UseContentDirectory)
+                {
+                    BuildContentDirectory();
+                    return;
+                }
+
                 AddressablesPlayerBuildResult addressablesResult = _options.EnableAddressablesDiagnostics
                     ? BuildPlayerContentWithDiagnostics(_context.AssetGroupFilter)
                     : BuildPlayerContent(_context.AssetGroupFilter);
@@ -181,6 +198,18 @@ namespace Ceres.Resource.Editor
                     CleanupPipeline(enteredBuilders, result);
                 }
             }
+        }
+
+        private void BuildContentDirectory()
+        {
+#if UNITY_6000_6_OR_NEWER && CERES_ADDRESSABLES_4_2_OR_NEWER && !ENABLE_JSON_CATALOG
+            var graph = new ContentBuildGraphBuilder().Build(
+                new IContentBuildGraphContributor[] { new AddressableGroupContributor(_context) },
+                new UnityContentAssetDependencyResolver());
+            ContentDirectoryPackage.Build(_context.Id ?? _context.Name, graph, _context.BuildPath);
+#else
+            throw new NotSupportedException("Group export to a content directory needs Unity 6.6, Addressables 4.2 and binary catalogs.");
+#endif
         }
 
         private static AddressablesPlayerBuildResult BuildPlayerContent(Func<AddressableAssetGroup, bool> assetGroupFilter)
@@ -301,6 +330,11 @@ namespace Ceres.Resource.Editor
     public sealed class ResourceExportOptions
     {
         public string OutputRoot { get; set; }
+
+        /// <summary>
+        /// Export a content directory instead of asset bundles. <see cref="AddressableAssetBuilder"/> is not needed then.
+        /// </summary>
+        public bool UseContentDirectory { get; set; }
 
         public bool ZipOutput { get; set; } = true;
 

@@ -62,7 +62,7 @@ namespace Ceres.Gameplay.Mod.Editor
         [HideInInspector]
         public byte[] iconData;
 
-        public SerializedType<CustomBuilder>[] customBuilders;
+        public SerializedType<CustomBuilder>[] customBuilders = Array.Empty<SerializedType<CustomBuilder>>();
 
         internal bool Validate()
         {
@@ -72,9 +72,11 @@ namespace Ceres.Gameplay.Mod.Editor
             return true;
         }
 
+        private string AssetGroupName => $"Mod_{modName}";
+
         internal AddressableAssetGroup CreateAssetGroup()
         {
-            var group = ResourceEditorUtils.GetOrCreateAssetGroup($"Mod_{modName}");
+            var group = ResourceEditorUtils.GetOrCreateAssetGroup(AssetGroupName);
             group.UseAssetBundles();
             return group;
         }
@@ -102,27 +104,24 @@ namespace Ceres.Gameplay.Mod.Editor
         /// <returns></returns>
         public ResourceExporter CreateResourceExporter()
         {
-            var builders = new List<IResourceBuilder> { new AddressableAssetBuilder() };
+            var options = new ResourceExportOptions { UseContentDirectory = ResourceExporter.SupportsContentDirectory };
+            var builders = new List<IResourceBuilder>();
+            if (!options.UseContentDirectory) builders.Add(new AddressableAssetBuilder());
             builders.AddRange(customBuilders
                 .Select(serializedType => serializedType.GetObject())
                 .Where(builder => builder != null)
                 .ToArray());
             builders.Add(CreateInternalBuilder());
             
-            var mainAssetGroup = CreateAssetGroup();
+            var groupPrefix = options.UseContentDirectory ? AssetGroupName : CreateAssetGroup().Name;
             var context = new ResourceExportContext
             {
                 Name = modName,
-                AssetGroupFilter = MatchAssetGroupName
+                Id = $"{authorName}/{modName}",
+                AssetGroupFilter = group => group.Name.StartsWith(groupPrefix)
             };
 
-            var exporter = ResourceExporter.CreateFromContext(context, builders.ToArray());
-            return exporter;
-
-            bool MatchAssetGroupName(AddressableAssetGroup group)
-            {
-                return group.Name.StartsWith(mainAssetGroup.Name);
-            }
+            return ResourceExporter.CreateFromContext(context, builders.ToArray(), options);
         }
     }
 }
