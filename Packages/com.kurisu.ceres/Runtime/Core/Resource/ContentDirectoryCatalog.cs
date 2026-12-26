@@ -80,7 +80,7 @@ namespace Ceres.Resource
         }
 
         // The directory mounted last supplies an asset that several directories contain, so the content of the Player is
-        // mounted first.
+        // mounted before the main content. Packages do not mount it, so they stay below it when they are loaded first.
         private static string Mount(ContentDirectoryVersion version, string versionPath)
         {
             var directory = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(versionPath)!, version.directory))
@@ -103,7 +103,7 @@ namespace Ceres.Resource
                 var selection = Path.Combine(directory, ContentDirectoryVersion.BuildManifestHashFileName);
                 if (!File.Exists(selection) || File.ReadAllText(selection).Trim() != version.buildManifestHash)
                     File.WriteAllText(selection, version.buildManifestHash);
-                MountPlayerContent();
+                if (!version.package) MountPlayerContent();
             }
 
             var property = ContentDirectoryVersion.GetLoadPathProperty(version.directoryId);

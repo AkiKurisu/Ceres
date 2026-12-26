@@ -26,6 +26,11 @@ namespace Ceres.Resource
         public string buildId;
         public string directoryId;
 
+        /// <summary>
+        /// Content that is installed on its own, such as a mod. Loading it does not mount the content of the Player.
+        /// </summary>
+        public bool package;
+
         public string directory;
         public string buildManifestHash;
         public string catalog;

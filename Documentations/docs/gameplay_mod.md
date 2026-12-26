@@ -1,13 +1,13 @@
 # Mod Packages
 
 The Mod module exports selected Addressables groups and loads their catalogs
-from an external directory at runtime. A package contains a catalog, its bundle
-dependencies, and `ModConfig.cfg` metadata.
+from an external directory at runtime. A package contains a catalog, its content,
+and `ModConfig.cfg` metadata.
 
-This workflow is group-driven. `ModExportConfig` delegates to the Resource
-module's `ResourceExporter` and selects Addressables groups by name. It does not
-use the graph-driven [Content Pipeline](./core_content_pipeline.md), its scope
-model, baselines, or update validation.
+`ModExportConfig` uses the Resource module's `ResourceExporter` and selects
+Addressables groups by name. On Unity 6.6 or later with Addressables 4.2 it exports
+a [content directory](./core_content_pipeline.md#building-a-content-directory).
+Older versions export asset bundles.
 
 ![Mod authoring and runtime lifecycle](../resources/images/gameplay-mod-lifecycle.svg)
 
@@ -26,7 +26,7 @@ Create **Ceres > Mod > Export Config** and set:
 | `customBuilders` | Additional `CustomBuilder` steps. |
 
 `ModExportConfig` is also a `FlowGraphScriptableObject`. Its
-`Flow_OnBuild(buildPath)` event runs before the Addressables build, and
+`Flow_OnBuild(buildPath)` event runs before the content build, and
 `Flow_OnCleanup()` runs during exporter cleanup.
 
 ### Select and Export Groups
@@ -39,13 +39,15 @@ Open **Tools > Ceres > Mod > Mod Exporter**.
    the same prefix.
 4. Choose **Export Mod**.
 
-`CreateResourceExporter()` builds the matching groups through
-`AddressableAssetBuilder`, runs custom builders, writes `ModConfig.cfg`, and
-post-processes the generated catalog so bundle locations resolve from the
-package directory. The default exporter writes a zip below
+`CreateResourceExporter()` runs custom builders, writes `ModConfig.cfg`, and builds
+the matching groups. The default exporter writes a zip below
 `Export/<BuildTarget>` and removes the temporary build directory after zipping.
 
-When exporting from the same source project as the Player, add
+`authorName` and `modName` identify the package, so two mods that are loaded
+together need a different author or name. In a content directory, load a single
+sprite of a texture with `address[spriteName]`. Sprite atlases cannot be entries.
+
+When exporting asset bundles from the same source project as the Player, add
 `DefaultBundleNamePatchBuilder` if built-in shader or MonoScript bundle names
 could collide with the Player's bundles.
 
@@ -90,6 +92,12 @@ The default loader:
 4. Applies the stored `ModStatus`.
 5. Loads each enabled package directory through
    `ResourceSystem.LoadCatalogAsync`.
+
+Initialize mods before you load your main content, so that a mod cannot replace its
+assets. Content that ships in the Player has the same protection only if nothing
+from it was loaded before the mods. Mods exported as asset bundles still load next
+to content directories. Export mods again when the project moves to Addressables 4,
+because it cannot read older catalogs.
 
 After initialization, `ModAPI.Initialized` reports readiness, `Refresh` signals
 state-list changes, and `GetAllInfos()` returns a copy of the discovered package

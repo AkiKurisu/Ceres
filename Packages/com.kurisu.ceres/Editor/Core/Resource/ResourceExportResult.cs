@@ -10,6 +10,9 @@ namespace Ceres.Resource.Editor
 
         public string Error { get; internal set; }
 
+        /// <summary>
+        /// Result of an asset bundle export, or null for a content directory.
+        /// </summary>
         public AddressablesPlayerBuildResult AddressablesResult { get; internal set; }
 
         public bool Succeeded => string.IsNullOrEmpty(Error);

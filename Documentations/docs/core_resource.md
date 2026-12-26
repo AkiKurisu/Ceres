@@ -303,6 +303,20 @@ public static class CustomResourceExport
 #endif
 ```
 
+On Unity 6.6 or later with Addressables 4.2, set `UseContentDirectory` to export a
+content directory instead of asset bundles. Leave out `AddressableAssetBuilder` and
+the bundle name builders then. The groups can keep their settings:
+
+```csharp
+var options = new ResourceExportOptions
+{
+    UseContentDirectory = ResourceExporter.SupportsContentDirectory
+};
+```
+
+`ResourceExportContext.Id` identifies the package, and defaults to its name. Use a
+different one for every package that is loaded together.
+
 The exporter does not deploy files to any runtime folder automatically. The game
 or developer tooling must copy the complete package contents to the directory
 that will be passed to `ResourceSystem.LoadCatalogAsync`.

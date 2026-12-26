@@ -62,7 +62,7 @@ namespace Ceres.Gameplay.Mod.Editor
         [HideInInspector]
         public byte[] iconData;
 
-        public SerializedType<CustomBuilder>[] customBuilders;
+        public SerializedType<CustomBuilder>[] customBuilders = Array.Empty<SerializedType<CustomBuilder>>();
 
         internal bool Validate()
         {
@@ -102,7 +102,9 @@ namespace Ceres.Gameplay.Mod.Editor
         /// <returns></returns>
         public ResourceExporter CreateResourceExporter()
         {
-            var builders = new List<IResourceBuilder> { new AddressableAssetBuilder() };
+            var options = new ResourceExportOptions { UseContentDirectory = ResourceExporter.SupportsContentDirectory };
+            var builders = new List<IResourceBuilder>();
+            if (!options.UseContentDirectory) builders.Add(new AddressableAssetBuilder());
             builders.AddRange(customBuilders
                 .Select(serializedType => serializedType.GetObject())
                 .Where(builder => builder != null)
@@ -113,10 +115,11 @@ namespace Ceres.Gameplay.Mod.Editor
             var context = new ResourceExportContext
             {
                 Name = modName,
+                Id = $"{authorName}/{modName}",
                 AssetGroupFilter = MatchAssetGroupName
             };
 
-            var exporter = ResourceExporter.CreateFromContext(context, builders.ToArray());
+            var exporter = ResourceExporter.CreateFromContext(context, builders.ToArray(), options);
             return exporter;
 
             bool MatchAssetGroupName(AddressableAssetGroup group)

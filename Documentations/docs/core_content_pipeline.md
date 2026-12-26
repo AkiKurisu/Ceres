@@ -537,6 +537,27 @@ when you switch versions, and a version cannot be switched after it is loaded.
 Load mods or other extra content before your main content: when several
 directories contain the same asset, the last one loaded supplies it.
 
+### Building a Package
+
+`ContentDirectoryPackage` builds content that is installed on its own, such as a
+mod, into one folder that you can move or zip:
+
+```csharp
+ContentDirectoryPackage.Build("author/package-name", graph, outputPath);
+```
+
+```text
+<outputPath>/
+  content-version.json
+  catalog.bin
+  content/                 content0.archive, content1.archive, ...
+```
+
+Give every package its own id. Two packages with the same id cannot be loaded
+together. Set `targetArchiveSizeBytes` when the files must stay below a size limit.
+It counts uncompressed content, so the files are usually smaller. Pass the folder
+to `ResourceSystem.LoadCatalogAsync` before you load your main content.
+
 `DynamicContentReleaseBuilder` only handles asset bundle output. Storage
 maintenance handles both: it removes a content directory when no kept version uses
 it. Unity keeps the archives open while a version is loaded, so clean up after
