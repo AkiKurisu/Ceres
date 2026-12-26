@@ -72,9 +72,11 @@ namespace Ceres.Gameplay.Mod.Editor
             return true;
         }
 
+        private string AssetGroupName => $"Mod_{modName}";
+
         internal AddressableAssetGroup CreateAssetGroup()
         {
-            var group = ResourceEditorUtils.GetOrCreateAssetGroup($"Mod_{modName}");
+            var group = ResourceEditorUtils.GetOrCreateAssetGroup(AssetGroupName);
             group.UseAssetBundles();
             return group;
         }
@@ -111,21 +113,15 @@ namespace Ceres.Gameplay.Mod.Editor
                 .ToArray());
             builders.Add(CreateInternalBuilder());
             
-            var mainAssetGroup = CreateAssetGroup();
+            var groupPrefix = options.UseContentDirectory ? AssetGroupName : CreateAssetGroup().Name;
             var context = new ResourceExportContext
             {
                 Name = modName,
                 Id = $"{authorName}/{modName}",
-                AssetGroupFilter = MatchAssetGroupName
+                AssetGroupFilter = group => group.Name.StartsWith(groupPrefix)
             };
 
-            var exporter = ResourceExporter.CreateFromContext(context, builders.ToArray(), options);
-            return exporter;
-
-            bool MatchAssetGroupName(AddressableAssetGroup group)
-            {
-                return group.Name.StartsWith(mainAssetGroup.Name);
-            }
+            return ResourceExporter.CreateFromContext(context, builders.ToArray(), options);
         }
     }
 }

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2.1 |
+| Version | 1.2.2 |
 | Status | Living |
 | Date | 2026-12-26 |
 
@@ -132,8 +132,9 @@ not change the current version of any channel. Rebuilding replaces the generated
 content and preserves unrelated files in the package.
 
 Group exports follow each group's build inclusion setting unless the caller
-selects the groups explicitly. Exported keys honor the active group's settings
-for folder access, child addresses and labels.
+selects the groups explicitly. Exporting a content directory reads existing
+groups without creating them or changing their settings. Exported keys honor
+the active group's settings for folder access, child addresses and labels.
 
 The project loads packages before its main content so that the main directory
 supplies shared assets. For a single asset of a given type, the main catalog

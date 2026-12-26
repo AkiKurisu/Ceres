@@ -35,13 +35,18 @@ Create **Ceres > Mod > Export Config** and set:
 Open **Tools > Ceres > Mod > Mod Exporter**.
 
 1. Select the export configuration.
-2. Choose **Create Addressable Group** to create or update `Mod_<modName>`.
+2. If you need a new group, choose **Create Addressable Group** to set up
+   `Mod_<modName>` for asset bundles. Skip this step for an existing group.
 3. Add the package assets to that group or another group whose name starts with
    the same prefix.
 4. Choose **Export Mod**.
 
-`CreateResourceExporter()` runs custom builders, writes `ModConfig.cfg`, and builds
-the matching groups. The default exporter writes a zip below
+Content directory export selects existing groups by prefix without creating the
+main group or changing any group's schema. The asset bundle exporter sets up the
+main group for bundles.
+
+The exporter runs custom builders, writes `ModConfig.cfg`, and builds the
+matching groups. The default exporter writes a zip below
 `Export/<BuildTarget>` and removes the temporary build directory after zipping.
 
 Choose a `modName` that stays unique after removing spaces. The zip and its root
