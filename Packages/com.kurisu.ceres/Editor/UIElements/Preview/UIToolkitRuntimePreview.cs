@@ -18,9 +18,10 @@ namespace Ceres.Editor.UIElements
         private MethodInfo _repaint;
         private MethodInfo _render;
         private IUIToolkitPreviewSession _session;
-        private readonly Event _repaintEvent = new Event { type = EventType.Repaint };
+        private readonly object[] _repaintArgs;
         private static readonly MethodInfo CreateEvent = typeof(VisualElement).Assembly
-            .GetType("UnityEngine.UIElements.UIElementsRuntimeUtility")?.GetMethod("CreateEvent", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+            .GetType("UnityEngine.UIElements.UIElementsUtility")?.GetMethod("CreateEvent",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(Event) }, null);
         private static readonly MethodInfo LeafFocus = typeof(FocusController)
             .GetMethod("GetLeafFocusedElement", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
@@ -62,7 +63,12 @@ namespace Ceres.Editor.UIElements
                 var type = Root.panel.GetType();
                 const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
                 _update = type.GetMethod("Update", flags, null, Type.EmptyTypes, null);
-                _repaint = type.GetMethod("Repaint", flags, null, new[] { typeof(Event) }, null);
+                _repaint = type.GetMethod("Repaint", flags, null, Type.EmptyTypes, null);
+                if (_repaint == null)
+                {
+                    _repaint = type.GetMethod("Repaint", flags, null, new[] { typeof(Event) }, null);
+                    _repaintArgs = new object[] { new Event { type = EventType.Repaint } };
+                }
                 _render = type.GetMethod("Render", flags, null, Type.EmptyTypes, null);
                 if (_update == null || _repaint == null || CreateEvent == null || LeafFocus == null || Root.panel.contextType != ContextType.Player)
                     throw new NotSupportedException("This Unity version cannot host a runtime UI preview.");
@@ -80,7 +86,7 @@ namespace Ceres.Editor.UIElements
             {
                 // Unity exposes the runtime panel through IPanel, but its standalone render entry points are internal.
                 _update.Invoke(Root.panel, null);
-                _repaint.Invoke(Root.panel, new object[] { _repaintEvent });
+                _repaint.Invoke(Root.panel, _repaintArgs);
                 _render?.Invoke(Root.panel, null);
                 Ready = Root.layout.width > 0 && Root.layout.height > 0;
             }

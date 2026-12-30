@@ -68,9 +68,9 @@ components:
 
 | Field | Value |
 |---|---|
-| Version | 1.1.2 |
+| Version | 1.1.3 |
 | Status | Living |
-| Date | 2026-10-18 |
+| Date | 2026-12-28 |
 
 This document is the source of truth for the Ceres Neutral runtime UI Toolkit
 design system. The theme style sheet is the canonical implementation of its
@@ -258,7 +258,9 @@ action groups stay in their owning product surface.
 Preview and runtime use the same layout assets, style sheets, panel settings,
 scale policy, and binding. Providers bind deterministic fixtures through disposable sessions.
 Visual comparison must use matching viewport, state, enabled status, and scale;
-both layout and resolved style are part of acceptance.
+both layout and resolved style are part of acceptance. Check the rendered panel and
+input together: pointer actions at the displayed coordinates must reach the visible
+control, and its updated state must appear on the next repaint.
 
 ## Do's and Don'ts
 
