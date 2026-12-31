@@ -2,6 +2,8 @@
 
 The Ceres graphics module applies persistent, reactive graphics settings to URP cameras, render scale, frame rate, and Volume profiles. `GraphicsController`, `GraphicsSettingsAsset`, and the dynamic Volume APIs are compiled only when `com.unity.render-pipelines.universal` is installed and the `URP_INSTALL` version define is active. `GraphicsConfig` can exist without URP, but no Ceres controller applies it in that configuration.
 
+The Ceres repository opens in Unity 6.7 with URP 17.7 and Linear color space. The Very Low, Low, and Medium quality levels use the Mobile renderer; High, Very High, and Ultra use the PC renderer. Installing the Ceres package in another project does not install URP or change that project's pipeline.
+
 ## Runtime setup
 
 1. Create a `GraphicsSettingsAsset` from `Assets > Create > Ceres > Graphics > GraphicsSettingsAsset`.
