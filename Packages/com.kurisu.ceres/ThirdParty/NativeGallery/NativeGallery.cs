@@ -707,7 +707,7 @@ public static class NativeGallery
 		}
 	}
 
-#if UNITY_2018_4_OR_NEWER && !NATIVE_GALLERY_DISABLE_ASYNC_FUNCTIONS
+#if !UNITY_EDITOR && UNITY_ANDROID && UNITY_2018_4_OR_NEWER && !NATIVE_GALLERY_DISABLE_ASYNC_FUNCTIONS
 	private static async Task<T> TryCallNativeAndroidFunctionOnSeparateThread<T>( Func<T> function )
 	{
 		T result = default( T );
