@@ -5,6 +5,18 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-31
+
+### Changed
+
+- `GraphicsConfig.Upscaler` (`r.upscaler`) replaces `GraphicsConfig.DLSSSuperResolution` (`r.dlss`) to persist and forward a preferred upscaler ID, with an empty value deferring to the render pipeline's automatic selection.
+
+### Fixed
+
+- Restored UI Toolkit runtime preview rendering and input on Unity 6.7.
+- Stopped requiring the `AndroidJNI` module in the Unity Editor.
+- Declared the required Unity built-in module and uGUI dependencies in `package.json`.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
