@@ -59,6 +59,9 @@ namespace Ceres.Gameplay.Graphics
                     case ReactiveProperty<int> source:
                         source.Subscribe(value => variable.SetValue(value, false));
                         break;
+                    case ReactiveProperty<string> source:
+                        source.Subscribe(value => variable.SetValue(value, false));
+                        break;
                 }
             }
         }

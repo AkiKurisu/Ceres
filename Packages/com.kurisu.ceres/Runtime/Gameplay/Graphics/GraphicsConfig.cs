@@ -79,8 +79,8 @@ namespace Ceres.Gameplay.Graphics
         public ReactiveProperty<bool> AreaLights { get; set; } = new(false);
 #endif
             
-        [BindConfigVariable("r.dlss")]
-        public ReactiveProperty<bool> DLSSSuperResolution { get; set; } = new(true);
+        [BindConfigVariable("r.upscaler")]
+        public ReactiveProperty<string> Upscaler { get; set; } = new(string.Empty);
 
         /// <summary>
         /// DLSS quality mode: 0 DLAA, 2 Quality, 3 Balanced, 4 Performance, 5 Ultra Performance
