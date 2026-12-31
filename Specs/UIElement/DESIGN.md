@@ -68,9 +68,9 @@ components:
 
 | Field | Value |
 |---|---|
-| Version | 1.1.3 |
+| Version | 1.2.0 |
 | Status | Living |
-| Date | 2026-12-28 |
+| Date | 2026-12-31 |
 
 This document is the source of truth for the Ceres Neutral runtime UI Toolkit
 design system. The theme style sheet is the canonical implementation of its
@@ -239,6 +239,33 @@ The owning feature defines label width, row spacing, and the value range.
 Programmatic synchronization sets the value without a change notification, so
 UI refreshes do not trigger runtime commands. Pointer input in the number-field target is
 forwarded to the inner input so the field receives focus reliably.
+
+### Menus and dialogs
+
+Menus and dialogs open in an overlay that covers their host, so a press outside
+them never reaches the content below. A menu opens at a panel position, stays
+within its bounds, and closes on selection, on an outside press, or when its
+owner closes it. An entry can keep the menu open, open a submenu, or be marked
+destructive. An empty menu does not open.
+
+A dialog asks for one decision. It dims its host, focuses the cancel action when
+it opens, and ignores presses outside it. Closing it without a choice cancels.
+The owner decides which keys close menus and dialogs.
+
+### Tooltips
+
+Runtime panels show the native tooltip text of the hovered element after a short
+delay. Owners can also show text at a position, such as for drawn content that
+has no element. Tooltips ignore picking and stay within their bounds. They do
+not appear for touch pointers.
+
+### Floating windows
+
+A floating window is moved by its header and optionally resized by a handle, and
+remains inside its bounds. When the bounds shrink and grow again, the window
+returns to the place the user chose. Pressing a window brings it to the front of
+its siblings. The owning feature supplies the bounds, initial placement,
+minimum size, and appearance.
 
 ### Native scrollbars
 

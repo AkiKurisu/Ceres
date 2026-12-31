@@ -7,6 +7,7 @@ Use the [UI Toolkit guide](https://github.com/AkiKurisu/Ceres/blob/main/Document
 - Reference `CeresNeutral.uss` explicitly and add `ceres-ui` to the surface root.
 - Add `ceres-touch` at the root or an ancestor for touch density.
 - Use `UIToolkitButton`, `UIToolkitToggle`, and `UIToolkitSlider` before building feature-local equivalents.
+- Use `UIToolkitMenu`, `UIToolkitDialog`, `UIToolkitTooltip`, and `UIToolkitFloatingWindow` for overlays and movable windows. The feature supplies bounds and decides which keys close them.
 - Feature USS owns composition, label widths, safe areas, and layout; it must not redefine shared control appearance.
 
 ## Decisions

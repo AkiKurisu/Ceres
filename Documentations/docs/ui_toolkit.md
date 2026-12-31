@@ -64,6 +64,34 @@ Scoped native ScrollViews receive the theme's scrollbar appearance while
 retaining native scrolling behavior. Feature layouts provide margins around
 the scrollbar; runtime icons do not require Editor-only resources.
 
+## Menus, dialogs, tooltips, and floating windows
+
+Create these controls once for a surface and give them a stretched overlay
+element that ignores picking as their host:
+
+```csharp
+var menu = new UIToolkitMenu(overlay) { Bounds = safeArea };
+menu.Open(evt.position, new[]
+{
+    new UIToolkitMenuItem("Rename", Rename),
+    new UIToolkitMenuItem("Move to", groups),
+    new UIToolkitMenuItem("Delete", AskDelete, destructive: true)
+});
+
+var dialog = new UIToolkitDialog(overlay);
+dialog.Open("Delete this item?", "Delete", "Cancel", Delete, destructive: true);
+```
+
+Open and close them from your own input code: `IsOpen` tells whether a key such
+as Esc should call `Close`.
+
+`UIToolkitTooltip` shows the `tooltip` text of elements in runtime panels, where
+UI Toolkit does not display it. Call `Show` and `Hide` for drawn content.
+
+`UIToolkitFloatingWindow` moves an absolutely positioned element by its header
+and resizes it with an optional handle. Update `Bounds` when the safe area
+changes. Dispose tooltips and floating windows with the surface.
+
 ## Bind and preview
 
 Use the same binding in the production `UIDocument` and the preview provider.
