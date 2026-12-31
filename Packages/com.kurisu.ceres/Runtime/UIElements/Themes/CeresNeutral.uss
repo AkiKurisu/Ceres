@@ -8,7 +8,6 @@
     --ceres-text-dimmed: #858585;
     --ceres-text-disabled: #696969;
     --ceres-border-default: #3b3b3b;
-    --ceres-focus: #9ab9e6;
     --ceres-success: #7fc8a5;
     --ceres-warning: #dab477;
     --ceres-danger: #e89b9b;
@@ -75,7 +74,6 @@
 .ceres-ui .ceres-button--ghost:hover { background-color: var(--ceres-bg-tertiary); color: var(--ceres-text-primary); }
 .ceres-ui .ceres-button--ghost:active { background-color: var(--ceres-bg-active); }
 .ceres-ui .ceres-button--selected { background-color: var(--ceres-bg-active); color: var(--ceres-text-primary); }
-.ceres-ui .ceres-button:focus { border-color: var(--ceres-focus); }
 .ceres-ui .ceres-button:disabled {
     background-color: var(--ceres-bg-tertiary);
     color: var(--ceres-text-disabled);
@@ -115,7 +113,6 @@
     padding: 0 var(--ceres-space-md);
 }
 
-.ceres-ui .ceres-text-field .unity-base-text-field__input:focus { border-color: var(--ceres-focus); }
 .ceres-ui .ceres-text-field:disabled .unity-base-text-field__input { color: var(--ceres-text-disabled); }
 
 .ceres-ui .ceres-toggle {
@@ -156,7 +153,6 @@
     justify-content: center;
 }
 .ceres-toggle .unity-toggle__input:checked .unity-toggle__checkmark { background-color: var(--ceres-text-primary); }
-.ceres-toggle .unity-toggle__input:focus .unity-toggle__checkmark { border-color: var(--ceres-focus); }
 .ceres-toggle__mark {
     width: 9px;
     height: 5px;
@@ -234,7 +230,6 @@
 .ceres-action--outline:hover > .ceres-action__surface { background-color: var(--ceres-bg-tertiary); }
 .ceres-action--danger > .ceres-action__surface { background-color: var(--ceres-danger-surface); color: var(--ceres-danger); }
 .ceres-action--danger:hover > .ceres-action__surface { background-color: var(--ceres-danger-hover); }
-.ceres-action:focus > .ceres-action__surface { border-color: var(--ceres-focus); }
 .ceres-action:disabled > .ceres-action__surface { background-color: var(--ceres-bg-tertiary); color: var(--ceres-text-disabled); border-color: transparent; }
 .ceres-action--ghost:disabled > .ceres-action__surface { background-color: transparent; }
 
@@ -312,7 +307,6 @@
     border-radius: 7px;
 }
 .ceres-slider .unity-base-slider__dragger-border { display: none; }
-.ceres-slider:focus .unity-base-slider__dragger { border-color: var(--ceres-focus); }
 .ceres-slider .unity-base-slider__text-field {
     width: 52px;
     min-width: 52px;
@@ -335,7 +329,6 @@
     -unity-text-align: middle-center;
 }
 .ceres-slider .unity-text-element--inner-input-field-component { -unity-text-align: middle-center; }
-.ceres-slider .unity-base-text-field__input:focus { border-color: var(--ceres-focus); }
 .ceres-slider:disabled > .unity-base-field__label, .ceres-slider:disabled .unity-base-text-field__input { color: var(--ceres-text-disabled); }
 .ceres-slider:disabled .unity-base-slider__dragger { background-color: var(--ceres-text-disabled); }
 
@@ -408,7 +401,6 @@
 }
 .ceres-ui .ceres-menu__item:hover { background-color: var(--ceres-bg-active); }
 .ceres-ui .ceres-menu__item:active { background-color: var(--ceres-bg-primary); }
-.ceres-ui .ceres-menu__item:focus { border-color: var(--ceres-focus); }
 .ceres-ui .ceres-menu__item--danger { color: var(--ceres-danger); }
 .ceres-ui .ceres-menu__item--parent { padding-right: var(--ceres-space-xl); }
 .ceres-menu__arrow {

@@ -12,7 +12,6 @@ colors:
   text-dimmed: "var(--ceres-text-dimmed)"
   text-disabled: "var(--ceres-text-disabled)"
   border-default: "var(--ceres-border-default)"
-  focus: "var(--ceres-focus)"
   success: "var(--ceres-success)"
   warning: "var(--ceres-warning)"
   danger: "var(--ceres-danger)"
@@ -70,7 +69,7 @@ components:
 |---|---|
 | Version | 1.2.0 |
 | Status | Living |
-| Date | 2026-12-31 |
+| Date | 2027-01-01 |
 
 This document is the source of truth for the Ceres Neutral runtime UI Toolkit
 design system. The theme style sheet is the canonical implementation of its
@@ -86,7 +85,7 @@ Inspector surfaces, or uGUI.
 The design posture is neutral-first:
 
 - Use neutral surfaces, text hierarchy, and spacing to establish structure.
-- Use emphasis only to clarify priority, state, focus, or destructive risk.
+- Use emphasis only to clarify priority, state, or destructive risk.
 - Allow at most one Primary action in a direct decision area.
 - Express state with text, checkmarks, or a full neutral selected surface rather
   than color alone.
@@ -126,7 +125,6 @@ Neutral tokens carry the visual hierarchy:
 | `--ceres-text-dimmed` | `#858585` | Low-priority supporting information |
 | `--ceres-text-disabled` | `#696969` | Disabled content |
 | `--ceres-border-default` | `#3b3b3b` | Ordinary input and outline boundaries |
-| `--ceres-focus` | `#9ab9e6` | Keyboard focus and active input boundary |
 | `--ceres-success` | `#7fc8a5` | Successful state |
 | `--ceres-warning` | `#dab477` | Caution or recoverable risk |
 | `--ceres-danger` | `#e89b9b` | Destructive action foreground |
@@ -137,6 +135,9 @@ Primary actions use neutral inversion: a primary text-colored surface with the
 primary background color as text. Semantic colors communicate state or actual
 risk and are not decorative accents. A verb such as Stop or Clear does not make
 an action dangerous unless it causes destructive data loss.
+
+Focus is not drawn. A control gains no outline, ring, or accent border when it is
+clicked or focused.
 
 ## Typography and Spacing
 
@@ -191,8 +192,8 @@ surface remains centered within the target and ignores picking. State actions
 reserve enough width for their longest label so transitions such as On and Off
 do not shift neighboring content.
 
-Every visible action surface reserves a transparent 1px border. Focus and the
-Outline variant make that boundary visible without changing geometry.
+Every visible action surface reserves a transparent 1px border. The Outline
+variant makes that boundary visible without changing geometry.
 
 Use one density throughout an action row and pair text and icon actions at the
 same level. A low-contrast Secondary action is not a disabled action. An action
@@ -215,7 +216,7 @@ Standard text fields use the theme's text field style. The visible field is
 neutral border, and 12px horizontal padding. Long content may shrink and clip; the owning
 feature supplies a tooltip when the full value must remain discoverable.
 
-Focused fields use `--ceres-focus`. Disabled fields retain their geometry and
+The caret marks the focused field. Disabled fields retain their geometry and
 change only their interaction and visual state.
 
 ### Toggles
@@ -225,7 +226,7 @@ with a 4px radius and an 8px gap before the text. Use the toggle's internal text
 rather than a separate label. The geometric checkmark ignores picking, and the
 default skin background image is not used.
 
-Focus remains visible. Disabled toggles retain the same geometry and avoid
+Disabled toggles retain the same geometry and avoid
 stacking default skin opacity on their children.
 
 ### Sliders
@@ -299,7 +300,7 @@ Do:
 - Keep ordinary surfaces neutral and reserve semantic colors for meaning.
 - Validate both visible geometry and touch hit targets in production-mounted
   previews.
-- Keep focus visible and disabled geometry stable.
+- Keep disabled geometry stable.
 
 Don't:
 
