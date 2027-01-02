@@ -53,7 +53,6 @@ namespace Ceres.Gameplay.Mod
                 Debug.LogError("[Mod API] Mod api is already initialized");
                 return;
             }
-            Debug.Log("[Mod API] Initialize mod api...");
             modLoader ??= new ModLoader(modConfig, new APIValidator(modConfig.ApiVersion));
             _config = modConfig;
             if (await modLoader.LoadAllModsAsync(ModInfos))
